@@ -120,7 +120,7 @@ function Call() {
           {busy ? "End call" : "Start video"}
         </button>
         <p className="text-sm text-slate-300">
-          90-second AI demo with Nuance’s Sonia face and voice. Starting uses
+          90-second AI demo with Nuance’s Mira face and voice. Starting uses
           credits and shares microphone audio with Nuance. Your camera stays
           off. Please omit personal and booking details.
         </p>
