@@ -1,18 +1,23 @@
+import { Link } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { createNuanceConversation } from "@nuancelabs/js-sdk";
 import { supabase } from "../lib/supabase";
 import { useSupabaseAuth } from "../context/SupabaseAuthContext";
 
 export default function VeePreview() {
-  const { isLoading, user, profile } = useSupabaseAuth();
+  const { isLoading, user, profile, refreshProfile } = useSupabaseAuth();
   if (isLoading) return <p>Checking access…</p>;
   if (!user || profile?.id !== user.id || profile.role !== "admin") {
     return (
-      <main className="p-12 text-center">
-        Private preview ·{" "}
-        <a className="underline" href="/supplier-portal/login">
-          Sign in with a TravelIQ admin account
-        </a>
+      <main className="bg-slate-950 text-white px-6 pt-32 pb-16 text-center space-y-5">
+        <h1 className="text-3xl font-semibold">Vee’s private video preview</h1>
+        {user && <p role="status">We couldn't confirm admin access for this account.
+          <button className="ml-2 underline" onClick={() => void refreshProfile()}>Check again</button>
+        </p>}
+        <Link className="inline-block rounded-full bg-teal-300 text-slate-950 px-6 py-3"
+          to="/login" state={{ from: { pathname: "/preview/vee/video" } }}>
+          {user ? "Switch to an admin account" : "Sign in to preview Vee"}
+        </Link>
       </main>
     );
   }
@@ -102,23 +107,14 @@ function Call() {
     }
   }
   return (
-    <main className="bg-slate-950 text-white py-16 px-5">
+    <main className="bg-slate-950 text-white pt-28 pb-12 px-5">
       <section className="max-w-md mx-auto space-y-4">
         <p className="text-teal-300 text-sm">TRAVELIQ / PRIVATE PREVIEW</p>
         <h1 className="text-4xl font-semibold">Meet Vee</h1>
         <p>Ask how to join as a supplier or find a brand as an agent.</p>
-        <video
-          ref={video}
-          autoPlay
-          muted
-          playsInline
-          className="bg-slate-900 w-full rounded-2xl h-[40vh]"
-          aria-label="AI video guide"
-        />
-        <audio ref={audio} autoPlay />
         <p role="status">{status}</p>
         <button
-          className="rounded-full px-6 py-3 text-slate-950 bg-teal-300"
+          className="block w-full font-semibold rounded-full px-6 py-3 text-slate-950 bg-teal-300"
           onClick={busy ? () => stop("Call ended.") : start}
         >
           {busy ? "End call" : "Start video"}
@@ -128,6 +124,15 @@ function Call() {
           credits and shares microphone audio with Nuance. Your camera stays
           off. Please omit personal and booking details.
         </p>
+        <video
+          ref={video}
+          autoPlay
+          muted
+          playsInline
+          className="bg-slate-900 w-full rounded-2xl h-[40vh]"
+          aria-label="AI video guide"
+        />
+        <audio ref={audio} autoPlay />
         <a className="block underline" href="/">
           Return to TravelIQ for voice or chat
         </a>
