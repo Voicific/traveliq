@@ -1,0 +1,137 @@
+import { useEffect, useRef, useState } from "react";
+import { createNuanceConversation } from "@nuancelabs/js-sdk";
+import { supabase } from "../lib/supabase";
+import { useSupabaseAuth } from "../context/SupabaseAuthContext";
+
+export default function VeePreview() {
+  const { isLoading, user, profile } = useSupabaseAuth();
+  if (isLoading) return <p>Checking access…</p>;
+  if (!user || profile?.id !== user.id || profile.role !== "admin") {
+    return (
+      <main className="p-12 text-center">
+        Private preview ·{" "}
+        <a className="underline" href="/supplier-portal/login">
+          Sign in with a TravelIQ admin account
+        </a>
+      </main>
+    );
+  }
+  return <Call key={user.id} />;
+}
+
+type Conversation = ReturnType<typeof createNuanceConversation>;
+function Call() {
+  const video = useRef<HTMLVideoElement>(null),
+    audio = useRef<HTMLAudioElement>(null);
+  const active = useRef<Conversation | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState("Ready when you are.");
+  function stop(message: string) {
+    const current = active.current;
+    active.current = null;
+    current?.disconnect();
+    if (video.current) video.current.srcObject = null;
+    if (audio.current) audio.current.srcObject = null;
+    setBusy(false);
+    setStatus(message);
+  }
+  useEffect(() => {
+    const leave = () => stop("Call ended.");
+    window.addEventListener("pagehide", leave);
+    return () => {
+      window.removeEventListener("pagehide", leave);
+      leave();
+    };
+  }, []);
+  async function start() {
+    if (active.current) return;
+    setBusy(true);
+    setStatus("Joining Vee…");
+    let failure = "Could not connect. Check your network and microphone, then retry.";
+    let greeted = false;
+    let call: Conversation | undefined;
+    try {
+      const session: Conversation = createNuanceConversation({
+        maxSessionSeconds: 90,
+        mediaDevices: { cameraEnabled: false },
+        token: async () => {
+          const { data, error } = await supabase.functions.invoke(
+            "vee-preview",
+            { body: {} },
+          );
+          if (error || !data?.token) {
+            failure = error?.context?.status === 429
+              ? "Please wait before trying again."
+              : "Video is unavailable. Check preview access and server setup.";
+            throw Error("Preview unavailable");
+          }
+          if (active.current !== session) throw Error("Cancelled");
+          return data.token;
+        },
+      });
+      call = session;
+      active.current = session;
+      session.onChange((e) => {
+        if (active.current !== session) return;
+        if (e.type === "tracks-changed" && video.current && audio.current) {
+          session.avatar.videoTrack?.attach(video.current);
+          session.avatar.audioTrack?.attach(audio.current);
+        }
+        if (e.type === "avatar-presented" && !greeted) {
+          greeted = true;
+          setStatus("Connected · Ask Vee a question");
+          session.sendInterfaceEvent({
+            type: "response.create",
+            response: {
+              instructions:
+                "Introduce yourself as Vee, the TravelIQ AI guide. Ask if the visitor is an agent or a supplier.",
+            },
+          });
+        }
+        if (e.type === "media-failed") {
+          stop("Allow microphone access and try again.");
+        }
+        if (e.type === "session-ended") {
+          stop("Call ended. You can start again.");
+        }
+      });
+      await session.connect();
+      if (active.current !== session) session.disconnect();
+    } catch {
+      if (!call || active.current === call) stop(failure);
+    }
+  }
+  return (
+    <main className="bg-slate-950 text-white py-16 px-5">
+      <section className="max-w-md mx-auto space-y-4">
+        <p className="text-teal-300 text-sm">TRAVELIQ / PRIVATE PREVIEW</p>
+        <h1 className="text-4xl font-semibold">Meet Vee</h1>
+        <p>Ask how to join as a supplier or find a brand as an agent.</p>
+        <video
+          ref={video}
+          autoPlay
+          muted
+          playsInline
+          className="bg-slate-900 w-full rounded-2xl h-[40vh]"
+          aria-label="AI video guide"
+        />
+        <audio ref={audio} autoPlay />
+        <p role="status">{status}</p>
+        <button
+          className="rounded-full px-6 py-3 text-slate-950 bg-teal-300"
+          onClick={busy ? () => stop("Call ended.") : start}
+        >
+          {busy ? "End call" : "Start video"}
+        </button>
+        <p className="text-sm text-slate-300">
+          90-second AI demo with Nuance’s Sonia face and voice. Starting uses
+          credits and shares microphone audio with Nuance. Your camera stays
+          off. Please omit personal and booking details.
+        </p>
+        <a className="block underline" href="/">
+          Return to TravelIQ for voice or chat
+        </a>
+      </section>
+    </main>
+  );
+}
