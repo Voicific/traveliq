@@ -1,5 +1,6 @@
 import React from 'react';
 import NewsletterForm from '../NewsletterForm.tsx';
+import { useUI } from '../../context/UIContext.tsx';
 import Reveal from './Reveal.tsx';
 import { TierIcon, type TierIconName } from '../icons/TravelIQIcons.tsx';
 
@@ -9,11 +10,9 @@ const BADGES: { icon: TierIconName; title: string; sub: string }[] = [
   { icon: 'global', title: 'Built for the UK & European trade', sub: '' },
 ];
 
-/**
- * The close: an invitation to become part of the network, not a pitch. The
- * demo form and its GDPR/newsletter copy are kept verbatim (NewsletterForm).
- */
-const FinalCTA: React.FC = () => (
+const FinalCTA: React.FC = () => {
+  const { openDemoModal } = useUI();
+  return (
   <section className="border-t border-cyan-400/20 bg-gradient-to-br from-[#0a1628] via-[#0d2d3d] to-[#0a1628] px-4 py-24 sm:py-32">
     <div className="mx-auto max-w-4xl text-center">
       <Reveal>
@@ -24,14 +23,14 @@ const FinalCTA: React.FC = () => (
       <Reveal delay={120}>
         <h2 className="mt-6 font-heading text-4xl font-extrabold text-balance sm:text-5xl">
           <span className="bg-gradient-to-r from-white via-cyan-200 to-cyan-400 bg-clip-text text-transparent">
-            Your brand, answered by AI — live in 48 hours.
+            Try TravelIQ with your own trade questions.
           </span>
         </h2>
       </Reveal>
       <Reveal delay={240}>
         <p className="mx-auto mt-6 max-w-3xl text-lg leading-relaxed text-gray-300 sm:text-xl">
-          Book a 15-minute demo and watch your own brand answer an agent, capture their details,
-          and build your database.
+          Request a 15-minute demo to see how your brand can answer trade questions
+          from your approved information.
         </p>
       </Reveal>
 
@@ -51,9 +50,18 @@ const FinalCTA: React.FC = () => (
         ))}
       </div>
 
-      <NewsletterForm />
+      <button type="button" onClick={openDemoModal} className="mt-10 rounded-lg bg-cyan-400 px-6 py-3 font-bold text-slate-950 hover:bg-cyan-300">
+        Request a Supplier Demo
+      </button>
+
+      <div className="mt-14 border-t border-white/10 pt-8">
+        <h3 className="text-lg font-semibold text-white">TravelIQ newsletter</h3>
+        <p className="mt-2 text-sm text-gray-300">Just looking for updates? Join the newsletter instead.</p>
+        <NewsletterForm />
+      </div>
     </div>
   </section>
-);
+  );
+};
 
 export default FinalCTA;

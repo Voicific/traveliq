@@ -1,9 +1,10 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { useUI } from '../context/UIContext.tsx';
 import { TierIcon } from '../components/icons/TravelIQIcons';
 import { usePageMeta } from '../hooks/usePageMeta';
 
 const AboutUsPage: React.FC = () => {
+  const { openDemoModal } = useUI();
   usePageMeta({
     title: 'About TravelIQ | Built by the Trade, for the Trade',
     description: 'TravelIQ was founded by a senior airline commercial leader to give UK & European travel agents instant, multilingual answers from the suppliers they sell.',
@@ -69,10 +70,10 @@ const AboutUsPage: React.FC = () => {
               <TierIcon name="airline" size="lg" />
               <h3 className="mt-5 text-xl font-bold font-heading text-white">Travel Brands &amp; Suppliers</h3>
               <p className="mt-3 text-gray-400 leading-relaxed">
-                Airlines, tour operators, DMCs, cruise lines and hotel groups. We deploy AI agents trained on your exact product knowledge and brand voice, so every agent enquiry gets a fast, accurate, on-brand answer — and every conversation becomes a named lead.
+                Airlines, tour operators, DMCs, cruise lines and hotel groups. Give agents a way to get quick answers from the material you approve. Starter shows interaction counts; Growth and above add named leads.
               </p>
               <p className="mt-3 text-gray-400 leading-relaxed">
-                Think of it as a sales rep who never sleeps, never goes off-script, and scales without headcount.
+                Your team can spend less time on routine questions and stay available for ones that need a person.
               </p>
             </div>
             <div className="group flex flex-col bg-gradient-to-br from-[#0f1c2e]/80 to-[#0d2d3d]/80 backdrop-blur-xl p-6 rounded-2xl border border-cyan-400/20 transition-all duration-300 hover:-translate-y-2 hover:border-cyan-400/50 hover:shadow-[0_0_30px_rgba(0,212,255,0.25)]">
@@ -103,14 +104,14 @@ const AboutUsPage: React.FC = () => {
               <TierIcon name="lock" size="lg" />
               <h3 className="mt-5 text-xl font-bold font-heading text-white">Always On-Brand</h3>
               <p className="mt-3 text-gray-400 leading-relaxed">
-                Your AI is trained exclusively on the content you provide. No hallucinations, no off-script answers — every response stays within your verified knowledge base.
+                Supplier assistants are designed to answer from the content you approve. If the information is missing, the assistant should say so and point the agent to an approved contact when available.
               </p>
             </div>
             <div className="group flex flex-col bg-gradient-to-br from-[#0f1c2e]/80 to-[#0d2d3d]/80 backdrop-blur-xl p-6 rounded-2xl border border-cyan-400/20 transition-all duration-300 hover:-translate-y-2 hover:border-cyan-400/50 hover:shadow-[0_0_30px_rgba(0,212,255,0.25)]">
               <TierIcon name="growth" size="lg" />
               <h3 className="mt-5 text-xl font-bold font-heading text-white">Results First</h3>
               <p className="mt-3 text-gray-400 leading-relaxed">
-                We measure success in booked demos, captured leads and converted enquiries, not vanity metrics. Partners see meaningful ROI from the first weeks of deployment.
+                We measure success in booked demos, captured leads and converted enquiries, not vanity metrics. A pilot is a chance to measure whether faster answers and fewer repeat enquiries make a difference for your team.
               </p>
             </div>
           </div>
@@ -132,12 +133,13 @@ const AboutUsPage: React.FC = () => {
           <p className="text-xl text-gray-300 mb-8 max-w-2xl mx-auto">
             Book a demo and we'll show you exactly how TravelIQ works for your brand — trained on your content, in your voice, live in days.
           </p>
-          <Link
-            to="/pricing"
+          <button
+            type="button"
+            onClick={openDemoModal}
             className="inline-block bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold px-10 py-4 rounded-md shadow-lg hover:opacity-90 transition-opacity text-lg"
           >
-            Book a Demo
-          </Link>
+            Request a Demo
+          </button>
         </div>
 
       </div>

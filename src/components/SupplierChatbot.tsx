@@ -3,7 +3,7 @@ import { Content, LiveServerMessage, Modality, Blob, GoogleGenAI, FunctionDeclar
 import { useVeeChat } from '../context/VeeChatContext.tsx';
 import { useAI } from '../context/AIContext.tsx';
 import { useLeads } from '../context/LeadContext.tsx';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { elevenLabsService } from '../services/elevenLabsVoiceService.ts';
 import { SEED_SUPPLIERS, VEE_ELEVENLABS_AGENT_ID, VEE_ELEVENLABS_VOICE_ID } from '../constants.ts';
 import {
@@ -84,7 +84,6 @@ const getPhoneticallyCorrectedText = (text: string): string => {
 // and silently missed spoken emails ("john dot smith at gmail dot com").
 
 const MessageContent: React.FC<{ text: string; onClose: () => void; }> = ({ text, onClose }) => {
-    const navigate = useNavigate();
     const parts = text.split(/(\[.*?\]\(.*?\))/g);
 
     return (
@@ -207,6 +206,7 @@ const SupplierChatbot: React.FC<SupplierChatbotProps> = ({ isOpen, onClose, avat
 
     // Live session state
     const [liveStatus, setLiveStatus] = useState<LiveStatus>('idle');
+    const [microphoneUnavailable, setMicrophoneUnavailable] = useState(false);
     const [transcript, setTranscript] = useState<TranscriptEntry[]>([]);
     const [isAiSpeaking, setIsAiSpeaking] = useState(false);
     const { addMessage } = useVeeChat();
@@ -594,7 +594,7 @@ Your opening message already asked whether they're a travel agent or a supplier.
 
         } catch (error) {
             console.error("Text chat error:", error);
-            setConversation(prev => [...prev, { sender: 'ai', text: "Sorry, I'm having trouble connecting." }]);
+            setConversation(prev => [...prev, { sender: 'ai', text: "I couldn’t connect just now. Try again in a moment, or email hey@traveliq.biz for help." }]);
         } finally {
             setIsLoading(false);
         }
@@ -684,6 +684,7 @@ Your opening message already asked whether they're a travel agent or a supplier.
     const startLiveSession = useCallback(async () => {
         setMode('live');
         setLiveStatus('connecting');
+        setMicrophoneUnavailable(false);
         setTranscript([]);
 
         try {
@@ -692,7 +693,8 @@ Your opening message already asked whether they're a travel agent or a supplier.
             try {
                 stream = await navigator.mediaDevices.getUserMedia({ audio: true });
             } catch (micError: any) {
-                console.error('Microphone access denied:', micError);
+                console.error('Microphone unavailable:', micError);
+                setMicrophoneUnavailable(true);
                 setLiveStatus('error');
                 return;
             }
@@ -898,7 +900,7 @@ Your opening message already asked whether they're a travel agent or a supplier.
                         case 'greeting': return 'Vee is greeting you...';
                         case 'connected': return isAiSpeaking ? 'Vee is speaking...' : 'Listening...';
                         case 'connecting': return 'Starting session...';
-                        case 'error': return 'Connection error. Please retry.';
+                        case 'error': return microphoneUnavailable ? 'Microphone unavailable. Allow access or type instead.' : 'Couldn’t connect. Retry or type instead.';
                         default: return 'Live Conversation';
                     }
                 };
@@ -945,7 +947,12 @@ Your opening message already asked whether they're a travel agent or a supplier.
                                     Retry
                                 </button>
                             }
-                            <p className="text-brand-gray text-sm font-semibold mt-2 h-5 text-center px-2">{statusMessage}</p>
+                            {liveStatus === 'error' && (
+                                <button type="button" onClick={() => { void cleanupLiveSession(); startTextChat(); }} className="px-2 py-1 text-sm font-semibold text-brand-cyan underline">
+                                    Type instead
+                                </button>
+                            )}
+                            <p className="text-brand-gray text-sm font-semibold mt-2 text-center px-2">{statusMessage}</p>
                         </div>
                     </>
                 );

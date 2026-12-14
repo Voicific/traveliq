@@ -6,7 +6,7 @@ import { useUI } from '../context/UIContext.tsx';
 const Header: React.FC = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  const { openContactModal } = useUI();
+  const { openDemoModal } = useUI();
 
   const closeMenu = () => {
     setIsMenuOpen(false);
@@ -15,7 +15,7 @@ const Header: React.FC = () => {
   const handleContactClick = (e: React.MouseEvent) => {
     e.preventDefault();
     closeMenu();
-    openContactModal();
+    openDemoModal();
   };
 
   const navLinkClass = "text-base font-medium text-gray-300 hover:text-cyan-400 transition-colors";
@@ -46,7 +46,7 @@ const Header: React.FC = () => {
             <div className="ml-10 flex items-center space-x-6">
               {renderNavLinks()}
               <button onClick={handleContactClick} className="bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold px-4 py-2 rounded-md hover:shadow-[0_0_30px_rgba(0,212,255,0.4)] transition-all duration-300 text-sm">
-                Book a Demo
+                Request a Demo
               </button>
             </div>
           </div>
@@ -73,7 +73,7 @@ const Header: React.FC = () => {
             {renderNavLinks()}
              <div className="pt-4 mt-4 border-t border-cyan-400/20">
                 <button onClick={handleContactClick} className="w-full text-left bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold px-3 py-3 rounded-md hover:shadow-[0_0_20px_rgba(0,212,255,0.4)] transition-all duration-300">
-                    Book a Demo
+                    Request a Demo
                 </button>
             </div>
           </div>

@@ -24,11 +24,14 @@ const PricingPage: React.FC = () => {
     setSelectedPlan('');
   };
 
-  const handleSubmitDemoRequest = (details: { name: string; email: string; agency: string; plan: string; }) => {
-    addLead({ type: 'Demo Request', ...details });
-    setSubmissionMessage(`Thank you, ${details.name}! We've received your request and will be in touch soon.`);
-    handleCloseModal();
-    setTimeout(() => setSubmissionMessage(''), 5000);
+  const handleSubmitDemoRequest = async (details: { name: string; email: string; agency: string; plan: string; }) => {
+    const received = await addLead({ type: 'Demo Request', ...details });
+    if (received) {
+      setSubmissionMessage(`Thank you, ${details.name}! We've received your request and will be in touch soon.`);
+      handleCloseModal();
+      setTimeout(() => setSubmissionMessage(''), 5000);
+    }
+    return received;
   };
 
   return (
@@ -172,7 +175,7 @@ const PricingPage: React.FC = () => {
               onClick={() => handleOpenModal('Starter')}
               className="mt-8 block w-full text-center bg-brand-light/10 border border-cyan-400/20 text-white font-bold py-3 px-6 rounded-lg hover:bg-brand-light/20 transition-colors"
             >
-              Book a Demo
+              Request a Demo
             </button>
           </div>
 
@@ -181,7 +184,7 @@ const PricingPage: React.FC = () => {
             <h3 className="text-2xl font-bold font-heading text-white">Growth</h3>
             <p className="mt-2 text-gray-400 text-sm">Build your agent database with named leads and full analytics.</p>
             <div className="mt-6">
-              <a href="mailto:hello@beeancy.com" className="text-3xl font-extrabold text-white hover:text-cyan-400 transition-colors">Tailored</a>
+              <a href="mailto:hey@traveliq.biz" className="text-3xl font-extrabold text-white hover:text-cyan-400 transition-colors">Tailored</a>
               <p className="text-sm font-medium text-gray-400 mt-1">book a consultation</p>
             </div>
             <ul className="mt-8 space-y-3 text-gray-300 text-sm flex-grow">
@@ -197,7 +200,7 @@ const PricingPage: React.FC = () => {
               onClick={() => handleOpenModal('Growth')}
               className="mt-8 block w-full text-center bg-brand-light/10 border border-cyan-400/20 text-white font-bold py-3 px-6 rounded-lg hover:bg-brand-light/20 transition-colors"
             >
-              Book a Demo
+              Request a Demo
             </button>
           </div>
 
@@ -228,7 +231,7 @@ const PricingPage: React.FC = () => {
               onClick={() => handleOpenModal('Enterprise')}
               className="mt-8 block w-full text-center bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold py-3 px-6 rounded-lg hover:opacity-90 transition-opacity"
             >
-              Book a Demo
+              Request a Demo
             </button>
           </div>
         </div>
@@ -237,7 +240,7 @@ const PricingPage: React.FC = () => {
         <div className="mt-12 text-center">
           <p className="text-gray-400 text-sm max-w-2xl mx-auto">
             All plans include multilingual Voice AI and the choice of fully managed or self-serve setup. Vertical Playbooks for airlines, cruise lines, hotel groups and tour operators are included on Growth and above. Custom add-ons — targeted agent email campaigns, interactive training sessions, website AI integration — are available on any plan.{' '}
-            <a href="mailto:hello@beeancy.com" className="text-cyan-400 hover:underline">Get in touch</a> to discuss your needs.
+            <a href="mailto:hey@traveliq.biz" className="text-cyan-400 hover:underline">Get in touch</a> to discuss your needs.
           </p>
         </div>
 

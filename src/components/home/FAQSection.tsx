@@ -139,12 +139,9 @@ const FAQSection: React.FC = () => (
           }
         >
           <p>
-            I understand cost is a priority. Think of TravelIQ not as an expense, but as a direct
-            cost-saving and revenue-generating investment. While your human team manages complex
-            or urgent issues, the AI handles 80% of repetitive, high-volume queries 24/7. This
-            dramatically reduces your operational costs per interaction and frees your sales team
-            to focus purely on high-value selling, guaranteeing a rapid ROI far exceeding the
-            platform fee.
+            TravelIQ is designed to take routine questions off your team’s plate, while your team
+            handles complex or urgent enquiries. In a pilot, we can measure which questions it
+            answers and what that saves your team before you decide whether to continue.
           </p>
         </FAQItem>
         <FAQItem
@@ -189,13 +186,9 @@ const FAQSection: React.FC = () => (
           }
         >
           <p>
-            We are addressing a clear gap in the market by being Europe's first to offer
-            dedicated, AI-driven B2B travel support. Our model is built on transparency and
-            supplier control: TravelIQ handles your setup and onboarding, your knowledge base
-            stays yours, and you decide exactly what your AI shares — updating it at any time
-            through your Supplier Portal, with no middleman. Joining now secures you a
-            first-mover advantage and positions you as a
-            forward-thinking, 24/7 reliable partner to the UK and European travel trade.
+            Start with a small set of questions you already get from agents. Review the answers in
+            a private preview and agree on a route to your team for questions the assistant cannot
+            answer before sharing it with agents.
           </p>
         </FAQItem>
         <FAQItem
@@ -207,12 +200,9 @@ const FAQSection: React.FC = () => (
           }
         >
           <p>
-            That is a crucial point, and it's precisely why our model eliminates that risk.
-            Unlike general AI chatbots, the TravelIQ Voice AI is a closed-loop system. It is only
-            trained and fed from the verified knowledge base you provide. If the answer is not in
-            your data, the AI is trained to simply state it cannot answer or direct the agent to
-            a human contact, ensuring every piece of information it delivers is accurate,
-            consistent, and directly controlled by your brand.
+            Supplier assistants are designed to use your approved material and say when it does
+            not contain the answer. You can give agents an approved human contact for those cases.
+            Review replies before launching and keep the source material current.
           </p>
         </FAQItem>
       </div>

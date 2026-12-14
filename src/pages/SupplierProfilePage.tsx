@@ -136,7 +136,7 @@ interface SupplierProfilePageProps {
 
 const SupplierProfilePage: React.FC<SupplierProfilePageProps> = ({ mode = 'public' }) => {
     const { id, token } = useParams<{ id?: string; token?: string }>();
-    const { getSupplierById } = useSuppliers();
+    const { getSupplierById, isLoading: isSupplierListLoading } = useSuppliers();
     const { agentDetails, setAgentDetails } = useAgent();
     const { addLead } = useLeads();
     const isPreview = mode === 'preview';
@@ -194,10 +194,10 @@ const SupplierProfilePage: React.FC<SupplierProfilePageProps> = ({ mode = 'publi
         }
     };
 
-    if (isResolving) {
+    if (isResolving || (!isPreview && !supplier && isSupplierListLoading)) {
         return (
             <div className="flex items-center justify-center min-h-screen">
-                <p className="text-gray-300 text-xl">Loading preview…</p>
+                <p className="text-gray-300 text-xl">{isPreview ? 'Loading preview…' : 'Loading supplier…'}</p>
             </div>
         );
     }
@@ -210,15 +210,22 @@ const SupplierProfilePage: React.FC<SupplierProfilePageProps> = ({ mode = 'publi
         );
     }
 
-    // The lead gate is deliberately skipped in preview mode. A supplier testing
-    // their own profile is not an agent lead: gating them here would file a real
-    // 'Agent Chat' row in the Leads sheet and fire a notification email.
-    if (!agentDetails && !isPreview) {
+    // Only explicitly fictional profiles and the existing private preview bypass
+    // the agent profile form. Real profiles retain their current registration flow.
+    const isPublicDemo = !isPreview && supplier.isDemo === true;
+    if (!agentDetails && !isPreview && !isPublicDemo) {
         return <LeadCaptureModal supplierName={supplier.name} onSubmit={handleLeadSubmit} />;
     }
 
     return (
         <div>
+            {isPublicDemo && (
+                <div className="bg-amber-500/10 border-b border-amber-500/30">
+                    <p className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-3 text-sm text-amber-200">
+                        Fictional supplier demo. No agent profile is required. Don’t enter passenger names, booking references or payment details.
+                    </p>
+                </div>
+            )}
             {isPreview && (
                 <div className="bg-amber-500/10 border-b border-amber-500/30">
                     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-start gap-3">

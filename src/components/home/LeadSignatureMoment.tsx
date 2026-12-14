@@ -75,7 +75,7 @@ const LeadSignatureMoment: React.FC = () => {
           <Reveal delay={120}>
             <h2 className="mt-6 font-heading text-4xl font-extrabold leading-tight text-balance sm:text-5xl lg:text-6xl">
               <span className="bg-gradient-to-r from-white to-cyan-200 bg-clip-text text-transparent">
-                Every conversation becomes a named lead.
+                Named leads on Growth and above.
               </span>
             </h2>
           </Reveal>

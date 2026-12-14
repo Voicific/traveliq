@@ -3,19 +3,28 @@ import React, { useState } from 'react';
 interface DemoRequestModalProps {
   planName: string;
   onClose: () => void;
-  onSubmit: (details: { name: string; email: string; agency: string; plan: string; }) => void;
+  onSubmit: (details: { name: string; email: string; agency: string; plan: string; }) => Promise<boolean>;
 }
 
 const DemoRequestModal: React.FC<DemoRequestModalProps> = ({ planName, onClose, onSubmit }) => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [agency, setAgency] = useState('');
+  const [sending, setSending] = useState(false);
+  const [deliveryError, setDeliveryError] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (name && email && agency) {
-      onSubmit({ name, email, agency, plan: planName });
+    if (!name.trim() || !email.trim() || !agency.trim() || sending) return;
+    setDeliveryError(false);
+    setSending(true);
+    try {
+      if (await onSubmit({ name, email, agency, plan: planName })) return;
+    } catch (err) {
+      console.error('Could not submit demo request:', err);
     }
+    setDeliveryError(true);
+    setSending(false);
   };
 
   const inputClass = "w-full mt-2 px-4 py-3 text-brand-light bg-brand-bg/80 border border-brand-light/20 rounded-md shadow-sm focus:ring-2 focus:ring-brand-cyan focus:border-brand-cyan transition-all";
@@ -28,7 +37,7 @@ const DemoRequestModal: React.FC<DemoRequestModalProps> = ({ planName, onClose, 
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
-        <h2 className="font-heading text-2xl font-bold text-white">Book a Demo</h2>
+        <h2 className="font-heading text-2xl font-bold text-white">Request a Demo</h2>
         <p className="text-gray-300 mt-2">Request a demo for the <span className="font-semibold text-cyan-400">{planName} Plan</span>. We'll get in touch shortly.</p>
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
@@ -44,10 +53,16 @@ const DemoRequestModal: React.FC<DemoRequestModalProps> = ({ planName, onClose, 
             <input id="demo-agency" type="text" value={agency} onChange={e => setAgency(e.target.value)} required className={inputClass} placeholder="Your Agency Name" />
           </div>
            <p className="pt-2 text-xs text-gray-300 text-center">
-              By signing up, you agree to receive supplier updates and industry news from TravelIQ. You can unsubscribe at any time. We comply with GDPR regulations and your data will never be shared without consent.
+              We’ll use these details to respond to this demo request. This does not sign you up for marketing emails.
           </p>
-          <button type="submit" className="w-full mt-4 bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold py-3 px-4 rounded-lg hover:opacity-90 transition-opacity duration-300">
-            Submit Request
+          {deliveryError && (
+            <p role="alert" className="text-sm text-amber-300">
+              Delivery couldn’t be confirmed. You can email{' '}
+              <a href="mailto:hey@traveliq.biz" className="underline">hey@traveliq.biz</a>.
+            </p>
+          )}
+          <button type="submit" disabled={sending} className="w-full mt-4 bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold py-3 px-4 rounded-lg hover:opacity-90 transition-opacity duration-300">
+            {sending ? 'Sending…' : 'Submit Request'}
           </button>
         </form>
       </div>

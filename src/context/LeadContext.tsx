@@ -24,7 +24,7 @@ export interface Lead {
 interface LeadContextType {
   /** Populated only for a signed-in admin, after refreshLeads(). */
   leads: Lead[];
-  addLead: (lead: Omit<Lead, 'timestamp'>) => Promise<void>;
+  addLead: (lead: Omit<Lead, 'timestamp'>) => Promise<boolean>;
   pendingCount: number;
   isSyncing: boolean;
   flushPending: () => Promise<void>;
@@ -77,6 +77,7 @@ export const LeadProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       addPendingLead(lead);
       setPendingCount(getPendingCount());
     }
+    return ok;
   }, []);
 
   const flushPending = useCallback(async () => {

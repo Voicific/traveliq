@@ -41,6 +41,8 @@ async function postWithRetry(body: object, attempts = 3): Promise<boolean> {
         body: JSON.stringify(body),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const result = await res.json();
+      if (result?.success !== true) throw new Error('Sheet did not acknowledge the submission');
       return true;
     } catch {
       if (i === attempts - 1) return false;

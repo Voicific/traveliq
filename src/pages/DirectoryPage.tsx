@@ -12,7 +12,8 @@ const DirectoryPage: React.FC = () => {
     description: 'Browse AI-powered travel supplier profiles on TravelIQ — airlines, cruise lines, hotel groups and tour operators answering UK & European agents 24/7.',
     canonical: '/suppliers'
   });
-  const { suppliers } = useSuppliers();
+  const { suppliers, isLoading, loadStatus } = useSuppliers();
+  const demoOnly = suppliers.length > 0 && suppliers.every(supplier => supplier.isDemo === true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedType, setSelectedType] = useState<SupplierType | 'All'>('All');
 
@@ -39,7 +40,7 @@ const DirectoryPage: React.FC = () => {
       <div className="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-12">
           <h1 className="text-4xl font-extrabold font-heading bg-gradient-to-r from-white via-cyan-200 to-cyan-400 bg-clip-text text-transparent drop-shadow-[0_0_30px_rgba(0,212,255,0.3)]">Supplier Directory</h1>
-          <p className="mt-2 text-lg text-gray-300">Find and connect with our roster of 24/7 AI sales support.</p>
+          <p className="mt-2 text-lg text-gray-300">{demoOnly ? 'Try a fictional supplier demo without creating an agent profile.' : 'Explore public supplier profiles and clearly marked fictional demos.'}</p>
         </div>
 
         {/* Filters */}
@@ -70,7 +71,11 @@ const DirectoryPage: React.FC = () => {
 
         {/* Supplier Grid */}
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredSuppliers.length > 0 ? (
+          {isLoading && suppliers.length === 0 ? (
+            <p role="status" className="text-center text-gray-300 col-span-full">Loading suppliers…</p>
+          ) : loadStatus === 'error' && suppliers.length === 0 ? (
+            <p role="status" className="text-center text-gray-300 col-span-full">The directory could not load. Refresh to try again.</p>
+          ) : filteredSuppliers.length > 0 ? (
             filteredSuppliers.map(supplier => (
               <SupplierCard key={supplier.id} supplier={supplier} />
             ))

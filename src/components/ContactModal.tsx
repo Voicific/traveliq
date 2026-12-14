@@ -2,8 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 
 interface ContactModalProps {
   isOpen: boolean;
+  purpose: 'contact' | 'demo';
   onClose: () => void;
-  onSubmit: (details: { name: string; email: string; agency: string; message: string; }) => void;
+  onSubmit: (details: { name: string; email: string; agency: string; message: string; }) => Promise<boolean>;
 }
 
 const MicrophoneIcon: React.FC<React.SVGProps<SVGSVGElement>> = (props) => (
@@ -34,7 +35,8 @@ const formatEmailFromSpeech = (transcript: string): string => {
     .replace(/\s+/g, '');
 };
 
-const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose, onSubmit }) => {
+const ContactModal: React.FC<ContactModalProps> = ({ isOpen, purpose, onClose, onSubmit }) => {
+  const isDemoRequest = purpose === 'demo';
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [agency, setAgency] = useState('');
@@ -42,6 +44,7 @@ const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose, onSubmit }
   const [isRecording, setIsRecording] = useState(false);
   const [status, setStatus] = useState<'idle' | 'sending' | 'success'>('idle');
   const [error, setError] = useState('');
+  const [deliveryError, setDeliveryError] = useState(false);
   
   const recognitionRef = useRef<any>(null);
 
@@ -98,19 +101,21 @@ const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose, onSubmit }
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (name && email && agency && message) {
-      setStatus('sending');
-      // Simulate network request
-      setTimeout(() => {
-        onSubmit({ name, email, agency, message });
+    if (!name.trim() || !email.trim() || !agency.trim() || !message.trim() || status === 'sending') return;
+    setStatus('sending');
+    setDeliveryError(false);
+    try {
+      if (await onSubmit({ name, email, agency, message })) {
         setStatus('success');
-        setTimeout(() => {
-            handleClose();
-        }, 2500);
-      }, 1000);
+        return;
+      }
+    } catch (err) {
+      console.error('Could not submit request:', err);
     }
+    setDeliveryError(true);
+    setStatus('idle');
   };
 
   const handleClose = () => {
@@ -123,6 +128,7 @@ const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose, onSubmit }
       setMessage('');
       setStatus('idle');
       setError('');
+      setDeliveryError(false);
     }, 300);
   };
 
@@ -147,8 +153,8 @@ const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose, onSubmit }
             </div>
         ) : (
             <>
-                <h2 className="font-heading text-2xl font-bold text-white">Contact Us</h2>
-                <p className="text-gray-300 mt-2">Have a question or want to get in touch? Drop us a line.</p>
+                <h2 className="font-heading text-2xl font-bold text-white">{isDemoRequest ? 'Request a Supplier Demo' : 'Contact Us'}</h2>
+                <p className="text-gray-300 mt-2">{isDemoRequest ? 'Tell us what you would like to see. We’ll email you to arrange a 15-minute demo.' : 'Have a question or want to get in touch? Drop us a line.'}</p>
                 <form onSubmit={handleSubmit} className="mt-6 space-y-4">
                 <div>
                     <label htmlFor="contact-name" className="text-sm font-medium text-white">Full Name</label>
@@ -177,8 +183,14 @@ const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose, onSubmit }
                     <textarea id="contact-message" value={message} onChange={e => setMessage(e.target.value)} required rows={4} className={inputClass} placeholder="How can we help you?" disabled={status === 'sending'} />
                 </div>
                 
+                {deliveryError && (
+                    <p role="alert" className="mt-3 text-sm text-amber-300">
+                        Delivery couldn’t be confirmed. If you need a reply, email{' '}
+                        <a href="mailto:hey@traveliq.biz" className="underline">hey@traveliq.biz</a>.
+                    </p>
+                )}
                 <button type="submit" disabled={status === 'sending'} className="w-full mt-4 bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold py-3 px-4 rounded-lg hover:opacity-90 transition-opacity duration-300 disabled:opacity-50">
-                    {status === 'sending' ? 'Sending...' : 'Send Message'}
+                    {status === 'sending' ? 'Sending...' : isDemoRequest ? 'Request Demo' : 'Send Message'}
                 </button>
                 </form>
             </>

@@ -25,7 +25,7 @@ const COMPARISON = [
   { label: 'Availability', traditional: '40 hrs/week', traveliq: '24/7/365' },
   { label: 'Agent reach', traditional: 'Limited by headcount', traveliq: 'Global, unlimited' },
   { label: 'Named leads', traditional: 'Manual, inconsistent', traveliq: 'Growth+ — name, email, agency' },
-  { label: 'Consistency', traditional: 'Varies by rep', traveliq: '100% consistent' },
+  { label: 'Consistency', traditional: 'Varies by rep', traveliq: 'Uses your approved content' },
 ];
 
 /**

@@ -79,12 +79,12 @@ const FloatingVeeWidget: React.FC = () => {
 };
 
 const AppContent: React.FC = () => {
-  const { isContactModalOpen, closeContactModal, isVeeChatOpen, closeVeeChat } = useUI();
+  const { isContactModalOpen, contactPurpose, closeContactModal, isVeeChatOpen, closeVeeChat } = useUI();
   const { addLead } = useLeads();
 
   const handleContactSubmit = (details: { name: string; email: string; message: string; agency: string; }) => {
-    addLead({
-      type: 'Demo Request',
+    return addLead({
+      type: contactPurpose === 'demo' ? 'Demo Request' : 'Contact Inquiry',
       name: details.name,
       email: details.email,
       agency: details.agency,
@@ -171,14 +171,15 @@ const AppContent: React.FC = () => {
               the Vee hologram in the hero is itself the entry point. */}
           <FloatingVeeWidget />
         </div>
+        <SupplierChatbot isOpen={isVeeChatOpen} onClose={closeVeeChat} />
       </BrowserRouter>
       <ContactModal
         isOpen={isContactModalOpen}
+        purpose={contactPurpose}
         onClose={closeContactModal}
         onSubmit={handleContactSubmit}
       />
 
-      <SupplierChatbot isOpen={isVeeChatOpen} onClose={closeVeeChat} />
       <CookieConsent />
     </>
   );

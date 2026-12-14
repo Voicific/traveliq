@@ -16,7 +16,7 @@ const NewsletterForm: React.FC = () => {
     e.preventDefault();
     if (email && name && agency && supplierType) {
       addLead({ type: 'Newsletter', name, email, agency, supplierType });
-      setMessage(`Thank you, ${name}! We'll be in touch to book your 15-minute demo.`);
+      setMessage(`Thank you, ${name}! You’ve requested TravelIQ newsletter updates.`);
       setName('');
       setEmail('');
       setAgency('');
