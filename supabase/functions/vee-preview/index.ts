@@ -48,7 +48,7 @@ export async function handle(req: Request, env = Deno.env, request = fetch) {
       },
       body: JSON.stringify({
         interface: "nuance_live",
-        personality: { persona_id: "sonia", system_prompt: prompt },
+        personality: { persona_id: "mira", system_prompt: prompt },
         interface_setup: {
           video: { input: { camera: false } },
           delegation: { type: "none" },
