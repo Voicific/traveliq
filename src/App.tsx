@@ -38,6 +38,7 @@ import AIStudioLayout from './pages/AIStudioLayout.tsx';
 
 import ImageEditPage from './pages/ImageEditPage.tsx';
 
+const SimliPreview = React.lazy(() => import("./pages/SimliPreview.tsx"));
 const VeePreview = React.lazy(() => import("./pages/VeePreview.tsx"));
 
 // Persistent "Speak to Vee" trigger, shown on every route EXCEPT the homepage
@@ -115,6 +116,7 @@ const AppContent: React.FC = () => {
                   unpublished and invisible to RLS, reachable only through the
                   token-keyed RPC. Not linked from anywhere, noindex, and excluded
                   from robots.txt, the sitemap and the prerender route list. */}
+              <Route path="/preview/vee/simli" element={<React.Suspense fallback={<p>Loading Vee…</p>}><SimliPreview /></React.Suspense>} />
               <Route path="/preview/vee/video" element={<React.Suspense fallback={<p>Loading video preview…</p>}><VeePreview /></React.Suspense>} />
               <Route path="/preview/:token" element={<SupplierProfilePage mode="preview" />} />
               <Route path="/pricing" element={<PricingPage />} />
