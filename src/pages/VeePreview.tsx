@@ -26,6 +26,7 @@ export default function VeePreview() {
 
 type Conversation = ReturnType<typeof createNuanceConversation>;
 function Call() {
+  const [caption,setCaption]=useState("");
   const video = useRef<HTMLVideoElement>(null),
     audio = useRef<HTMLAudioElement>(null);
   const active = useRef<Conversation | null>(null);
@@ -48,9 +49,9 @@ function Call() {
       leave();
     };
   }, []);
-  async function start() {
+  async function start(scripted=false) {
     if (active.current) return;
-    setBusy(true);
+    setBusy(true);setCaption("");
     setStatus("Joining Vee…");
     let failure = "Could not connect. Check your network and microphone, then retry.";
     let greeted = false;
@@ -76,6 +77,7 @@ function Call() {
       });
       call = session;
       active.current = session;
+      if(scripted) session.onInterfaceEvent((e:any)=>{if(active.current===session && e.type==="session.output_transcript.delta")setCaption(prev=>prev+e.delta)});
       session.onChange((e) => {
         if (active.current !== session) return;
         if (e.type === "tracks-changed" && video.current && audio.current) {
@@ -88,12 +90,11 @@ function Call() {
           session.sendInterfaceEvent({
             type: "response.create",
             response: {
-              instructions:
-                "Introduce yourself as Vee, the TravelIQ AI guide. Ask if the visitor is an agent or a supplier.",
+              instructions: scripted ? "Answer this visitor question directly. I run a hotel. How can I arrange a demo? Please use fictional details only and do not submit anything." : "Introduce yourself as Vee, the TravelIQ AI guide. Ask if the visitor is an agent or a supplier.",
             },
           });
         }
-        if (e.type === "media-failed") {
+        if (!scripted && e.type === "media-failed") {
           stop("Allow microphone access and try again.");
         }
         if (e.type === "session-ended") {
@@ -102,7 +103,8 @@ function Call() {
       });
       await session.connect();
       if (active.current !== session) session.disconnect();
-    } catch {
+    } catch (err) {
+      if(scripted && err instanceof Error)setCaption(err.name);
       if (!call || active.current === call) stop(failure);
     }
   }
@@ -115,10 +117,12 @@ function Call() {
         <p role="status">{status}</p>
         <button
           className="block w-full font-semibold rounded-full px-6 py-3 text-slate-950 bg-teal-300"
-          onClick={busy ? () => stop("Call ended.") : start}
+          onClick={busy ? () => stop("Call ended.") : () => start()}
         >
           {busy ? "End call" : "Start video"}
         </button>
+        {!busy && <button className="underline" onClick={()=>start(true)}>Test hotel enquiry · uses credits</button>}
+        <p>{caption}</p>
         <p className="text-sm text-slate-300">
           90-second AI demo with Nuance’s Mira face and voice. Starting uses
           credits and shares microphone audio with Nuance. Your camera stays
