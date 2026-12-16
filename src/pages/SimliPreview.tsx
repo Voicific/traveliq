@@ -37,7 +37,6 @@ export default function SimliPreview() {
 }
 
 function Call() {
-  const [caption,setCaption]=useState("");
   const video = useRef<HTMLVideoElement>(null),
     audio = useRef<HTMLAudioElement>(null);
   const end = useRef<((msg: string) => void) | null>(null);
@@ -51,7 +50,7 @@ function Call() {
       leave();
     };
   }, []);
-  async function start(scripted=false) {
+  async function start() {
     if (end.current) return;
     let avatar: SimliClient | undefined,
       ws: WebSocket | undefined,
@@ -93,14 +92,14 @@ function Call() {
     }
     end.current = stop;
     const current = () => end.current === stop;
-    setBusy(true);setCaption("");
+    setBusy(true);
     setStatus("Allow microphone access to speak with Vee.");
     let error = "Please allow microphone access in your browser and try again.";
     try {
       ctx = new AudioContext({ sampleRate: 16000 });
       await ctx.resume();
       if (!current()) return;
-      mic = scripted ? ctx.createMediaStreamDestination().stream : await navigator.mediaDevices.getUserMedia({
+      mic = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true },
         video: false,
       });
@@ -163,7 +162,7 @@ function Call() {
         }
       });
       avatar.on("silent", () => {
-        if (current() && !pending) setStatus(scripted?"Scripted test":"Listening · Microphone on");
+        if (current() && !pending) setStatus("Listening · Microphone on");
       });
       await avatar.start();
       if (!current()) {
@@ -221,7 +220,7 @@ function Call() {
               text:
                 "This is a private TravelIQ test. Do not collect real contact information, promise a follow-up or claim a booking. For a demo request, explain how to use Book a Demo on TravelIQ and ask if the visitor has another question.",
             }));
-            setStatus(scripted?"Scripted test":"Listening · Microphone on");
+            setStatus("Listening · Microphone on");
           }
           if (m.type === "user_transcript") awaitReply();
           if (m.type === "client_tool_call") {
@@ -250,8 +249,6 @@ function Call() {
             }
             return;
           }
-          if(scripted && m.type==="agent_response")setCaption(m.agent_response_event.agent_response);
-          if(scripted && m.type==="conversation_initiation_metadata")window.setTimeout(()=>{if(current() && socket.readyState===1)socket.send(JSON.stringify({type:"user_message",text:"I run a hotel. How can I arrange a demo? Please use fictional details only and do not submit anything."}))},8500);
           if (m.type === "ping") {
             socket.send(
               JSON.stringify({ type: "pong", event_id: m.ping_event.event_id }),
@@ -290,12 +287,10 @@ function Call() {
         <button
           type="button"
           className="block w-full font-semibold rounded-full px-6 py-3 text-slate-950 bg-teal-300"
-          onClick={busy ? () => end.current?.("Call ended.") : () => start()}
+          onClick={busy ? () => end.current?.("Call ended.") : start}
         >
           {busy ? "End call" : "Start video"}
         </button>
-        {!busy && <button className="underline" onClick={()=>start(true)}>Test hotel enquiry · uses credits</button>}
-        <p>{caption}</p>
         <p className="text-sm text-slate-300">
           Up to 90 seconds. ElevenLabs receives your microphone audio and Simli
           receives Vee’s speech. Your camera stays off. This uses credits. Lead
