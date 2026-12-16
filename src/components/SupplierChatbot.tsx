@@ -535,11 +535,10 @@ Your opening message already asked whether they're a travel agent or a supplier.
 
             const config: any = {
                 systemInstruction,
-                tools: [
-                    { googleSearch: {} },
-                    { googleMaps: {} },
-                    { functionDeclarations: [veeLeadFunctionDeclaration] },
-                ],
+                // Vee introduces TravelIQ and routes agents to the relevant
+                // supplier. General web/Maps grounding is both unnecessary here
+                // and rejected by Gemini when mixed with this custom tool.
+                tools: [{ functionDeclarations: [veeLeadFunctionDeclaration] }],
             };
 
             // Vee uses an evergreen pro-tier alias so she stays premium and does
@@ -555,11 +554,13 @@ Your opening message already asked whether they're a travel agent or a supplier.
             const leadCall = response.functionCalls?.find(c => c.name === VEE_LEAD_TOOL_NAME);
             if (leadCall) {
                 const toolMessage = submitVeeLead((leadCall.args || {}) as VeeLeadParams, 'chat');
+                const modelTurn = response.candidates?.[0]?.content;
+                if (!modelTurn) throw new Error('Missing Gemini tool-call turn');
                 response = await ai.models.generateContent({
                     model: "gemini-pro-latest",
                     contents: [
                         ...contents,
-                        { role: 'model', parts: [{ functionCall: leadCall }] },
+                        modelTurn,
                         { role: 'user', parts: [{ functionResponse: { name: VEE_LEAD_TOOL_NAME, response: { result: toolMessage } } }] },
                     ],
                     config: config,
