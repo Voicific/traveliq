@@ -58,9 +58,24 @@ function Call() {
       mic: MediaStream | undefined,
       processor: ScriptProcessorNode | undefined;
     let timer: number | undefined;
+    let waiting: number | undefined;
+    let pending = false;
+    function awaitReply() {
+      pending = true;
+      window.clearTimeout(waiting);
+      setStatus("Waiting for Vee’s reply…");
+      waiting = window.setTimeout(() => {
+        if (current() && pending) {
+          setStatus(
+            "Still waiting for audio. Try asking Vee to continue, or end and restart the call.",
+          );
+        }
+      }, 10000);
+    }
     function stop(message: string) {
       if (end.current !== stop) return;
       end.current = null;
+      window.clearTimeout(waiting);
       window.clearTimeout(timer);
       if (processor) {
         processor.onaudioprocess = null;
@@ -139,6 +154,16 @@ function Call() {
           ),
       );
       avatar.on("stop", () => stop("Video session ended."));
+      avatar.on("speaking", () => {
+        if (current()) {
+          pending = false;
+          window.clearTimeout(waiting);
+          setStatus("Vee is speaking");
+        }
+      });
+      avatar.on("silent", () => {
+        if (current() && !pending) setStatus("Listening · Microphone on");
+      });
       await avatar.start();
       if (!current()) {
         await avatar.stop();
@@ -190,7 +215,39 @@ function Call() {
                 "Vee’s voice needs 16 kHz PCM audio for this preview.",
               );
             }
-            setStatus("Connected · Microphone on");
+            socket.send(JSON.stringify({
+              type: "contextual_update",
+              text:
+                "This is a private TravelIQ test. Do not collect real contact information, promise a follow-up or claim a booking. For a demo request, explain how to use Book a Demo on TravelIQ and ask if the visitor has another question.",
+            }));
+            setStatus("Listening · Microphone on");
+          }
+          if (m.type === "user_transcript") awaitReply();
+          if (m.type === "client_tool_call") {
+            const call = m.client_tool_call;
+            if (!call?.tool_call_id) {
+              return stop(
+                "Could not process the request. No lead was submitted by this preview.",
+              );
+            }
+            const lead = call.tool_name === "capture_demo_lead";
+            if (call.expects_response !== false) {
+              socket.send(JSON.stringify({
+                type: "client_tool_result",
+                tool_call_id: call.tool_call_id,
+                is_error: true,
+                result: lead
+                  ? "Lead capture is disabled in this private preview. No details were submitted. Do not retry. Tell the visitor this, direct them to Book a Demo on TravelIQ for a real enquiry and ask if they have another question."
+                  : "This action is unavailable in preview. Do not retry. Explain the limitation and continue the conversation.",
+              }));
+            }
+            awaitReply();
+            if (lead) {
+              setStatus(
+                "Test only · No sales lead submitted. Waiting for Vee…",
+              );
+            }
+            return;
           }
           if (m.type === "ping") {
             socket.send(
@@ -236,8 +293,8 @@ function Call() {
         </button>
         <p className="text-sm text-slate-300">
           Up to 90 seconds. ElevenLabs receives your microphone audio and Simli
-          receives Vee’s speech. Your camera stays off. This uses credits.
-          Please leave out personal and booking details.
+          receives Vee’s speech. Your camera stays off. This uses credits. Lead
+          capture is disabled here. Please use fictional details only.
         </p>
         <video
           className="rounded-2xl w-full aspect-square bg-slate-900 object-contain"
