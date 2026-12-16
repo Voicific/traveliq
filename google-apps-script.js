@@ -24,8 +24,8 @@
 // Configuration - Your Google Sheet ID
 const SPREADSHEET_ID = '1FGoBLFC2fIfHc-F45_0wqeVNVrzi5On3WhqUunIvPpc';
 
-// Your notification email — leads will be emailed here instantly
-const NOTIFICATION_EMAIL = 'hello@beeancy.com';
+// Use Script Properties to override the notification mailbox in a separate test project.
+const DEFAULT_NOTIFICATION_EMAIL = 'hey@traveliq.biz';
 
 // Sheet names
 const SHEETS = {
@@ -257,7 +257,8 @@ function sendLeadNotification(lead, name) {
       '\n──────────────────────────────\n' +
       'Log in to your admin panel to view all leads.';
 
-    GmailApp.sendEmail(NOTIFICATION_EMAIL, subject, body);
+    const configured = PropertiesService.getScriptProperties().getProperty('NOTIFICATION_EMAIL');
+    GmailApp.sendEmail(configured?.trim() || DEFAULT_NOTIFICATION_EMAIL, subject, body);
   } catch (e) {
     // Non-fatal — lead is already saved, just log the failure
     Logger.log('Email notification failed: ' + e.toString());

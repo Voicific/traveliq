@@ -8,3 +8,6 @@ interface Window {
     openSelectKey?: () => Promise<void>;
   };
 }
+
+declare const __TRAVELIQ_GOOGLE_SCRIPT_URL__: string;
+declare const __TRAVELIQ_STAGING__: boolean;

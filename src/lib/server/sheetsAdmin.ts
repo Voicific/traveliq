@@ -19,7 +19,7 @@
  * Server-only: imported by /functions, never by the browser bundle. It lives
  * under src/ rather than functions/ so it can never be mistaken for a route.
  */
-import { GOOGLE_SCRIPT_URL } from '../../config.ts';
+import { PRODUCTION_GOOGLE_SCRIPT_URL } from '../sheetsDeployment.ts';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../supabasePublic.ts';
 
 export interface AdminEnv {
@@ -75,7 +75,7 @@ export async function requireAdmin(request: Request, env: AdminEnv): Promise<Res
 export async function callScript(env: AdminEnv, body: Record<string, unknown>): Promise<Response> {
   if (!env.SHEETS_ADMIN_SECRET) return json({ error: 'not_configured' }, 503);
   try {
-    const upstream = await fetch(GOOGLE_SCRIPT_URL, {
+    const upstream = await fetch(PRODUCTION_GOOGLE_SCRIPT_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ ...body, secret: env.SHEETS_ADMIN_SECRET }),

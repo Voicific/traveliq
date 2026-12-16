@@ -1,3 +1,4 @@
+import { IS_TRAVELIQ_STAGING, STAGING_FORMS_AVAILABLE } from './config';
 import React from 'react';
 import { BrowserRouter, Route, Routes, Navigate, useLocation } from 'react-router-dom';
 import HomePage from './pages/HomePage.tsx';
@@ -106,7 +107,14 @@ const AppContent: React.FC = () => {
           <Header />
           <main className="flex-grow">
             <Routes>
-              <Route path="/" element={<HomePage />} />
+              <Route path="/" element={<>
+                {IS_TRAVELIQ_STAGING && <aside role="note" className="bg-slate-900 px-4 py-2 text-center text-sm text-white">
+                  {STAGING_FORMS_AVAILABLE
+                    ? 'TravelIQ staging. Use test details only.'
+                    : 'TravelIQ staging. Lead and transcript delivery are disabled until a separate test sheet is connected.'}
+                </aside>}
+                <HomePage />
+              </>} />
               <Route path="/suppliers" element={<DirectoryPage />} />
               <Route path="/supplier/:id" element={<SupplierProfilePage />} />
               {/* Unlisted supplier preview. The token IS the credential: the row is

@@ -1,3 +1,4 @@
+import { PRODUCTION_GOOGLE_SCRIPT_URL } from './src/lib/sheetsDeployment'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -59,7 +60,19 @@ function geminiDevProxy(apiKey: string): Plugin {
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
+  const staging = env.CF_PAGES_BRANCH === 'review/traveliq-launch-fixes'
+    || env.VITE_TRAVELIQ_STAGING === 'true'
+  const stagingUrl = env.VITE_TRAVELIQ_STAGING_SHEETS_URL?.trim() ?? ''
+  const validStagingUrl =
+    /^https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]+\/exec$/.test(stagingUrl) &&
+    stagingUrl !== PRODUCTION_GOOGLE_SCRIPT_URL
   return {
+    define: {
+      __TRAVELIQ_STAGING__: JSON.stringify(staging),
+      __TRAVELIQ_GOOGLE_SCRIPT_URL__: JSON.stringify(
+        staging ? (validStagingUrl ? stagingUrl : '') : PRODUCTION_GOOGLE_SCRIPT_URL,
+      ),
+    },
     plugins: [react(), geminiDevProxy(env.GOOGLE_API_KEY ?? '')],
   }
 })
