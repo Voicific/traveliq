@@ -3,6 +3,7 @@ import { Content, LiveServerMessage, Modality, Blob, GoogleGenAI, FunctionDeclar
 import { useVeeChat } from '../context/VeeChatContext.tsx';
 import { useAI } from '../context/AIContext.tsx';
 import { useLeads } from '../context/LeadContext.tsx';
+import { GOOGLE_SCRIPT_URL } from '../config.ts';
 import { Link } from 'react-router-dom';
 import { elevenLabsService } from '../services/elevenLabsVoiceService.ts';
 import { SEED_SUPPLIERS, VEE_ELEVENLABS_AGENT_ID, VEE_ELEVENLABS_VOICE_ID } from '../constants.ts';
@@ -159,7 +160,7 @@ const SupplierChatbot: React.FC<SupplierChatbotProps> = ({ isOpen, onClose, avat
     const [isLoading, setIsLoading] = useState(false);
     // Guards against duplicate lead submissions within one chat session.
     // A ref (not state) because it is read inside long-lived WebSocket handlers.
-    const leadSubmittedRef = useRef(false);
+    const leadSubmissionRef = useRef<{ status: 'idle' | 'saving' | 'saved' | 'unconfirmed' }>({ status: 'idle' });
     // The email most recently returned for read-back. A confirmed save is only
     // honoured if it matches — so the model cannot skip the read-back step and
     // persist an unverified (possibly garbled) email.
@@ -167,37 +168,47 @@ const SupplierChatbot: React.FC<SupplierChatbotProps> = ({ isOpen, onClose, avat
 
     // Single entry point for structured lead capture from either mode.
     // Returns the message fed back to the model as the tool result.
-    const submitVeeLead = useCallback((params: VeeLeadParams, source: 'chat' | 'voice'): string => {
-      if (leadSubmittedRef.current) {
-        return 'A lead has already been recorded for this session — no need to capture again.';
+    const submitVeeLead = useCallback(async (params: VeeLeadParams, source: 'chat' | 'voice'): Promise<string> => {
+      if (!GOOGLE_SCRIPT_URL) {
+        return 'No details were saved. This preview cannot submit an enquiry. Do not request contact details or promise a follow-up.';
       }
-      const result = processVeeLeadCall(params);
+      const submission = leadSubmissionRef.current;
+      switch (submission.status) {
+        case 'saved':
+          return 'This request has already been saved. Do not submit it again.';
+        case 'saving':
+          return 'The request is still being saved. Wait for the result of the original call and do not submit again.';
+        case 'unconfirmed':
+          return 'The request could not be confirmed. Do not ask the visitor to repeat their details. Offer hey@traveliq.biz.';
+      }
 
+      const result = processVeeLeadCall(params);
       if (result.ok && result.lead) {
-        // Defence in depth: a confirmed save must match an email that was just
-        // returned for read-back, otherwise force the read-back round first.
+        // Only save the exact email that the visitor heard or saw and confirmed.
         if (pendingConfirmEmailRef.current !== result.lead.email) {
           pendingConfirmEmailRef.current = result.lead.email;
           return `Before saving, read this email back to the visitor character by character and get their explicit "yes": "${spellOutEmail(result.lead.email)}". Then call capture_demo_lead again with confirmed true.`;
         }
-        // addLead handles its own Sheet-write failure (it queues the lead
-        // locally and resolves), so this never rejects into the tool result.
-        // The .catch is belt-and-braces so an unexpected throw surfaces in the
-        // console instead of becoming a silent unhandled rejection.
-        addLead({
-          type: 'AI Lead Capture',
-          name: result.lead.name,
-          email: result.lead.email,
-          agency: result.lead.agency,
-          message: `${result.lead.message} | Captured via Vee ${source} (structured tool)`,
-        }).catch((err) => console.error('Vee lead: addLead failed (lead queued locally):', err));
-        leadSubmittedRef.current = true;
+        submission.status = 'saving';
         pendingConfirmEmailRef.current = null;
-        console.log('Vee structured lead captured:', { source, name: result.lead.name });
-        return result.message;
+        let saved = false;
+        try {
+          saved = await addLead({
+            type: 'AI Lead Capture',
+            name: result.lead.name,
+            email: result.lead.email,
+            agency: result.lead.agency,
+            message: `${result.lead.message} | Captured via Vee ${source} (structured tool)`,
+          });
+        } catch {
+          // A blocked browser queue must not make Vee claim this was saved.
+        }
+        submission.status = saved ? 'saved' : 'unconfirmed';
+        return saved
+          ? 'The request was saved. Confirm that it was recorded. Do not claim that an email was sent or promise a response time.'
+          : 'The request could not be confirmed. Apologise and offer hey@traveliq.biz. Do not say it was saved, emailed, or sent to the team.';
       }
 
-      // First step validated but read-back still pending: remember the email.
       if (result.needsConfirmation && result.normalizedEmail) {
         pendingConfirmEmailRef.current = result.normalizedEmail;
       }
@@ -265,7 +276,7 @@ const SupplierChatbot: React.FC<SupplierChatbotProps> = ({ isOpen, onClose, avat
         setInputValue('');
         setIsLoading(false);
         setLiveStatus('idle');
-        leadSubmittedRef.current = false;
+        leadSubmissionRef.current = { status: 'idle' };
         pendingConfirmEmailRef.current = null;
     }, [cleanupLiveSession]);
     
@@ -553,7 +564,7 @@ Your opening message already asked whether they're a travel agent or a supplier.
             // process it and let the model produce the final confirmation text.
             const leadCall = response.functionCalls?.find(c => c.name === VEE_LEAD_TOOL_NAME);
             if (leadCall) {
-                const toolMessage = submitVeeLead((leadCall.args || {}) as VeeLeadParams, 'chat');
+                const toolMessage = await submitVeeLead((leadCall.args || {}) as VeeLeadParams, 'chat');
                 const modelTurn = response.candidates?.[0]?.content;
                 if (!modelTurn) throw new Error('Missing Gemini tool-call turn');
                 response = await ai.models.generateContent({
@@ -777,7 +788,8 @@ Your opening message already asked whether they're a travel agent or a supplier.
                             // time out and report "capture_demo_lead failed" with
                             // no detail on our side.
                             try {
-                                const resultMessage = submitVeeLead((parameters || {}) as VeeLeadParams, 'voice');
+                                const resultMessage = await submitVeeLead((parameters || {}) as VeeLeadParams, 'voice');
+                                if (ws.readyState !== WebSocket.OPEN) return;
                                 ws.send(JSON.stringify({
                                     type: 'client_tool_result',
                                     tool_call_id,
@@ -785,13 +797,13 @@ Your opening message already asked whether they're a travel agent or a supplier.
                                     is_error: false,
                                 }));
                             } catch (toolError) {
-                                console.error('capture_demo_lead handler threw:', toolError, { parameters });
+                                console.error('capture_demo_lead handler threw:', toolError);
                                 ws.send(JSON.stringify({
                                     type: 'client_tool_result',
                                     tool_call_id,
                                     result:
                                         'Sorry, there was a technical problem saving the lead. Apologise to the visitor, ' +
-                                        'ask them to repeat their email slowly, and try capture_demo_lead again.',
+                                        'offer hey@traveliq.biz without claiming the request was saved.',
                                     is_error: true,
                                 }));
                             }
