@@ -1,0 +1,144 @@
+// Offline regression: no Google, Sheets, or email service is contacted.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
+import { createContext, runInContext } from 'node:vm';
+
+const originalService = readFileSync(new URL('../src/services/sheetsService.ts', import.meta.url), 'utf8');
+const client = stripTypeScriptTypes(originalService
+  .replace(/^import .*;$/gm, '')
+  .replace(/^export /gm, ''));
+const receiver = readFileSync(new URL('../google-apps-script.js', import.meta.url), 'utf8');
+const rows = [['Timestamp', 'Type', 'Name', 'Email', 'Agency', 'Plan', 'Message', 'WantsDemo']];
+const notifications = [];
+const deliveredIds = [];
+const storage = new Map();
+let locked = false;
+let loseResponses = 0;
+let failWrite = false;
+let failMail = false;
+let onNextFetch;
+const sheet = {
+  getLastRow: () => rows.length,
+  getLastColumn: () => Math.max(...rows.map(r => r.length)),
+  getRange(row, column, height = 1, width = 1) {
+    const api = {
+      getValues: () => [Array.from({ length: width }, (_, i) => rows[row - 1]?.[column - 1 + i] ?? '')],
+      setValue: value => {
+        assert(locked);
+        rows[row - 1][column - 1] = value;
+        return api;
+      },
+      setFontWeight: () => api,
+      setBackground: () => api,
+      createTextFinder: value => ({
+        matchEntireCell: exact => ({
+          findNext: () => {
+            assert(locked && exact && column === 9 && width === 1);
+            return rows.slice(row - 1, row - 1 + height).find(r => r[column - 1] === value) ?? null;
+          },
+        }),
+      }),
+    };
+    return api;
+  },
+  appendRow(row) {
+    assert(locked);
+    if (failWrite) throw new Error('Simulated Sheet write error');
+    rows.push(row);
+  },
+};
+const server = createContext({
+  sheet,
+  PropertiesService: { getScriptProperties: () => ({ getProperty: () => 'hey@traveliq.biz' }) },
+  SpreadsheetApp: { flush: () => assert(locked) },
+  LockService: {
+    getScriptLock: () => ({
+      waitLock() { assert(!locked); locked = true; },
+      releaseLock() { assert(locked); locked = false; },
+    }),
+  },
+  GmailApp: { sendEmail(...args) { assert(!locked); notifications.push(args); if (failMail) throw new Error('Simulated mail error'); } },
+  Logger: { log() {} },
+});
+const save = runInContext(receiver + '\ngetOrCreateSheet = () => sheet; addLead;', server);
+const browser = createContext({
+  GOOGLE_SCRIPT_URL: 'https://dummy.test',
+  crypto,
+  TextEncoder,
+  setTimeout: fn => fn(),
+  localStorage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value) },
+  fetch: async (_url, options) => {
+    const { action, payload } = JSON.parse(options.body);
+    assert.equal(action, 'addLead');
+    deliveredIds.push(payload.lead.submissionId);
+    const result = save(payload.lead);
+    if (onNextFetch) {
+      const run = onNextFetch;
+      onNextFetch = undefined;
+      run();
+    }
+    if (loseResponses > 0) {
+      loseResponses--;
+      throw new Error('Simulated lost acknowledgement after save');
+    }
+    return { ok: true, json: async () => result };
+  },
+});
+const { postToSheet, addPendingLead, flushPendingLeads, getPendingLeads } =
+  runInContext(client + '\n({ postToSheet, addPendingLead, flushPendingLeads, getPendingLeads });', browser);
+const base = { timestamp: '2026-12-21T12:00:00.000Z', email: 'qa@example.com', type: 'Demo Request' };
+const one = { ...base, submissionId: crypto.randomUUID() };
+loseResponses = 1;
+assert.equal(await postToSheet('addLead', { lead: one }), true);
+assert.deepEqual(deliveredIds, [one.submissionId, one.submissionId]);
+assert.equal(rows.length, 2);
+assert.equal(notifications.length, 1);
+assert.equal(notifications[0][0], 'hey@traveliq.biz');
+
+const two = { ...base, submissionId: crypto.randomUUID() };
+loseResponses = 3;
+assert.equal(await postToSheet('addLead', { lead: two }), false);
+addPendingLead(two);
+addPendingLead(two);
+assert.equal(getPendingLeads().length, 1);
+const three = { ...base, submissionId: crypto.randomUUID() };
+onNextFetch = () => addPendingLead(three);
+assert.equal(await flushPendingLeads(), 1);
+assert.equal(getPendingLeads().length, 1);
+assert.equal(getPendingLeads()[0].submissionId, three.submissionId);
+assert.equal(rows.length, 3);
+assert.equal(notifications.length, 2);
+assert.equal(rows[1][0], rows[2][0]); // Same timestamp but distinct submissions.
+assert.equal(await flushPendingLeads(), 1);
+assert.equal(rows.length, 4);
+
+// A legacy queued record can be replayed concurrently or lose every response.
+const old = { ...base, timestamp: '2026-12-20T12:00:00.000Z' };
+addPendingLead(old);
+loseResponses = 3;
+assert.equal(await flushPendingLeads(), 0);
+assert.equal(getPendingLeads().length, 1);
+const legacyId = deliveredIds.at(-1);
+assert.match(legacyId, /^legacy-[a-f0-9]{64}$/);
+await Promise.all([flushPendingLeads(), flushPendingLeads()]);
+assert.equal(getPendingLeads().length, 0);
+assert.equal(deliveredIds.at(-1), legacyId);
+assert.equal(rows.length, 5);
+assert.equal(notifications.length, 4);
+
+const four = { ...base, submissionId: crypto.randomUUID() };
+failWrite = true;
+assert.equal(await postToSheet('addLead', { lead: four }), false);
+assert.equal(notifications.length, 4);
+assert.equal(locked, false);
+failWrite = false;
+
+failMail = true;
+loseResponses = 1;
+assert.equal(await postToSheet('addLead', { lead: four }), true);
+assert.equal(rows.length, 6);
+assert.equal(notifications.length, 5);
+assert.equal(save({ ...base, submissionId: 'bad-id' }).success, false);
+assert.equal(rows.length, 6);
+console.log('Passed: lost response, full queue replay, distinct IDs, concurrent legacy replay, failed write, and failed mail.');

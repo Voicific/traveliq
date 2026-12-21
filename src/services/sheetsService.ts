@@ -13,6 +13,7 @@ export interface PendingLead {
   message?: string;
   wantsDemo?: boolean;
   timestamp: string;
+  submissionId?: string;
 }
 
 export interface ManagedBlogPost {
@@ -53,6 +54,10 @@ async function postWithRetry(body: object, attempts = 3): Promise<boolean> {
 
 export async function postToSheet(action: string, payload: object): Promise<boolean> {
   if (!GOOGLE_SCRIPT_URL) return false;
+  if (action === 'addLead') {
+    const { lead } = payload as { lead: PendingLead };
+    return postWithRetry({ action, payload: { lead: { ...lead, submissionId: await leadSubmissionId(lead) } } });
+  }
   return postWithRetry({ action, payload });
 }
 
@@ -124,6 +129,22 @@ async function adminBlogWrite(body: object): Promise<boolean> {
 
 // --- Pending leads queue (for when Sheets write fails) ---
 
+// Older queued entries lack a UUID. Derive a stable ID from their original
+// contents so even two tabs replaying the same entry use the same ID.
+async function leadSubmissionId(lead: PendingLead): Promise<string> {
+  if (lead.submissionId) return lead.submissionId;
+  const bytes = new TextEncoder().encode(JSON.stringify([
+    lead.timestamp, lead.type, lead.name, lead.firstName, lead.lastName,
+    lead.email, lead.agency, lead.supplierType, lead.plan, lead.message, lead.wantsDemo,
+  ]));
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return 'legacy-' + Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function queueKey(lead: PendingLead): string {
+  return lead.submissionId || JSON.stringify(lead);
+}
+
 export function getPendingLeads(): PendingLead[] {
   try {
     return JSON.parse(localStorage.getItem(PENDING_LEADS_KEY) || '[]');
@@ -134,7 +155,7 @@ export function getPendingLeads(): PendingLead[] {
 
 export function addPendingLead(lead: PendingLead): void {
   const pending = getPendingLeads();
-  if (!pending.find(p => p.timestamp === lead.timestamp)) {
+  if (!pending.some(p => queueKey(p) === queueKey(lead))) {
     pending.push(lead);
     localStorage.setItem(PENDING_LEADS_KEY, JSON.stringify(pending));
   }
@@ -147,13 +168,14 @@ export function getPendingCount(): number {
 export async function flushPendingLeads(): Promise<number> {
   const pending = getPendingLeads();
   if (pending.length === 0) return 0;
-  const failed: PendingLead[] = [];
+  const saved = new Set<string>();
   for (const lead of pending) {
     const ok = await postToSheet('addLead', { lead });
-    if (!ok) failed.push(lead);
+    if (ok) saved.add(queueKey(lead));
   }
-  localStorage.setItem(PENDING_LEADS_KEY, JSON.stringify(failed));
-  return pending.length - failed.length;
+  // Keep entries that arrived while the requests were in flight.
+  localStorage.setItem(PENDING_LEADS_KEY, JSON.stringify(getPendingLeads().filter(lead => !saved.has(queueKey(lead)))));
+  return saved.size;
 }
 
 // --- Blog post helpers ---

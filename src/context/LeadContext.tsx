@@ -1,6 +1,7 @@
 import React, { createContext, useState, useContext, ReactNode, useEffect, useCallback } from 'react';
 import {
   postToSheet,
+  type PendingLead,
   getLeadsForAdmin,
   addPendingLead,
   flushPendingLeads,
@@ -68,7 +69,7 @@ export const LeadProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, []);
 
   const addLead = useCallback(async (data: Omit<Lead, 'timestamp'>) => {
-    const lead: Lead = { ...data, timestamp: new Date().toISOString() };
+    const lead: PendingLead = { ...data, timestamp: new Date().toISOString(), submissionId: crypto.randomUUID() };
 
     const ok = await postToSheet('addLead', { lead });
     if (!ok) {

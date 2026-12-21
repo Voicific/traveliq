@@ -117,3 +117,18 @@ Add (aligned with the text-chat prompt in `SupplierChatbot.tsx`):
   that exact address.
 - Non-string `visitorType` now rejects cleanly (no `.trim()` throw), so the
   voice agent always receives a `client_tool_result`.
+
+## Release check: lead retries and delivery
+
+- Run `node scripts/test-lead-retry.mjs` on Node 24. It simulates Sheets and
+  mail and covers a lost acknowledgement after a successful save.
+- For staging, confirm the Apps Script deployment writes to an isolated dummy
+  spreadsheet and the effective `NOTIFICATION_EMAIL` is the intended test
+  inbox. A different deployment URL by itself does not isolate the sheet.
+- Deploy the updated Apps Script receiver before the frontend when going live.
+  The receiver adds a `Submission ID` header in Leads column I. Check that
+  column is free or already has that header; leave columns A–H unchanged.
+- A retry of the same submission can confirm storage without sending another
+  email. The app does not automatically resend a failed notification. Match
+  one labelled form submission and one labelled voice submission to their
+  own Leads rows and actual inbox receipts before signing off delivery.

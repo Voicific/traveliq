@@ -181,29 +181,47 @@ function initializeSheetHeaders(sheet, sheetName) {
 // ============================================================================
 
 function addLead(lead) {
-  const sheet = getOrCreateSheet(SHEETS.LEADS);
-
-  const firstRow = sheet.getRange(1, 1, 1, 8).getValues()[0];
-  if (firstRow[0] !== 'Timestamp') {
-    initializeSheetHeaders(sheet, SHEETS.LEADS);
+  const submissionId = lead.submissionId ?? '';
+  if (typeof submissionId !== 'string' ||
+      (submissionId && !/^(?:[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}|legacy-[a-f0-9]{64})$/.test(submissionId))) {
+    return { success: false, message: 'Invalid lead submission ID' };
   }
 
   const name = lead.name || (((lead.firstName || '') + ' ' + (lead.lastName || '')).trim());
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sheet = getOrCreateSheet(SHEETS.LEADS);
+    const header = sheet.getRange(1, 1, 1, 9).getValues()[0];
+    if (header[8] !== 'Submission ID') {
+      if (sheet.getLastColumn() > 8) throw new Error('Expected a free Leads column I for submission IDs');
+      sheet.getRange(1, 9).setValue('Submission ID').setFontWeight('bold').setBackground('#00d4ff');
+    }
+    if (header[0] !== 'Timestamp') initializeSheetHeaders(sheet, SHEETS.LEADS);
 
-  const rowData = [
-    lead.timestamp || new Date().toISOString(),
-    lead.type || 'Unknown',
-    name,
-    lead.email || '',
-    lead.agency || '',
-    lead.plan || '',
-    lead.message || '',
-    lead.wantsDemo === true ? 'Yes' : lead.wantsDemo === false ? 'No' : ''
-  ];
+    const lastRow = sheet.getLastRow();
+    if (submissionId && lastRow > 1 &&
+        sheet.getRange(2, 9, lastRow - 1, 1).createTextFinder(submissionId).matchEntireCell(true).findNext()) {
+      return { success: true, message: 'Lead already saved' };
+    }
+    sheet.appendRow([
+      lead.timestamp || new Date().toISOString(),
+      lead.type || 'Unknown',
+      name,
+      lead.email || '',
+      lead.agency || '',
+      lead.plan || '',
+      lead.message || '',
+      lead.wantsDemo === true ? 'Yes' : lead.wantsDemo === false ? 'No' : '',
+      submissionId
+    ]);
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
 
-  sheet.appendRow(rowData);
-
-  // ← NEW: send email notification immediately after saving
+  // Only the request that saved a new row attempts to notify. Storage and
+  // mail are separate services: a save acknowledgement is not a mail receipt.
   sendLeadNotification(lead, name);
 
   return { success: true, message: 'Lead added successfully' };
