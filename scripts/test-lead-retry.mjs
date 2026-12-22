@@ -48,9 +48,11 @@ const sheet = {
     rows.push(row);
   },
 };
+let configuredRecipient = null;
+const mailLogs = [];
 const server = createContext({
   sheet,
-  PropertiesService: { getScriptProperties: () => ({ getProperty: () => 'hey@traveliq.biz' }) },
+  PropertiesService: { getScriptProperties: () => ({ getProperty: () => configuredRecipient }) },
   SpreadsheetApp: { flush: () => assert(locked) },
   LockService: {
     getScriptLock: () => ({
@@ -58,8 +60,8 @@ const server = createContext({
       releaseLock() { assert(locked); locked = false; },
     }),
   },
-  GmailApp: { sendEmail(...args) { assert(!locked); notifications.push(args); if (failMail) throw new Error('Simulated mail error'); } },
-  Logger: { log() {} },
+  MailApp: { sendEmail(...args) { assert(!locked); notifications.push(args); if (failMail) throw new Error('Simulated mail error'); } },
+  Logger: { log(message) { mailLogs.push(message); } },
 });
 const save = runInContext(receiver + '\ngetOrCreateSheet = () => sheet; addLead;', server);
 const browser = createContext({
@@ -96,7 +98,8 @@ assert.equal(rows.length, 2);
 assert.equal(notifications.length, 1);
 assert.equal(notifications[0][0], 'hey@traveliq.biz');
 
-const two = { ...base, submissionId: crypto.randomUUID() };
+configuredRecipient = '  isolated-qa@example.com  ';
+const two = { ...base, message: 'TEST ONLY: TIQ-QA-OVERRIDE', submissionId: crypto.randomUUID() };
 loseResponses = 3;
 assert.equal(await postToSheet('addLead', { lead: two }), false);
 addPendingLead(two);
@@ -109,9 +112,13 @@ assert.equal(getPendingLeads().length, 1);
 assert.equal(getPendingLeads()[0].submissionId, three.submissionId);
 assert.equal(rows.length, 3);
 assert.equal(notifications.length, 2);
+assert.equal(notifications[1][0], 'isolated-qa@example.com');
+assert.match(notifications[1][2], /TIQ-QA-OVERRIDE/);
+configuredRecipient = '  ';
 assert.equal(rows[1][0], rows[2][0]); // Same timestamp but distinct submissions.
 assert.equal(await flushPendingLeads(), 1);
 assert.equal(rows.length, 4);
+assert.equal(notifications[2][0], 'hey@traveliq.biz');
 
 // A legacy queued record can be replayed concurrently or lose every response.
 const old = { ...base, timestamp: '2026-12-20T12:00:00.000Z' };
@@ -139,6 +146,7 @@ loseResponses = 1;
 assert.equal(await postToSheet('addLead', { lead: four }), true);
 assert.equal(rows.length, 6);
 assert.equal(notifications.length, 5);
+assert(mailLogs.some(message => message.includes('Email notification failed: Error: Simulated mail error')));
 assert.equal(save({ ...base, submissionId: 'bad-id' }).success, false);
 assert.equal(rows.length, 6);
-console.log('Passed: lost response, full queue replay, distinct IDs, concurrent legacy replay, failed write, and failed mail.');
+console.log('Passed: lost response, full queue replay, distinct IDs, concurrent legacy replay, failed write, failed mail, and default/overridden notification recipients.');

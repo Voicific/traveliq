@@ -125,6 +125,9 @@ Add (aligned with the text-chat prompt in `SupplierChatbot.tsx`):
 - For staging, confirm the Apps Script deployment writes to an isolated dummy
   spreadsheet and the effective `NOTIFICATION_EMAIL` is the intended test
   inbox. A different deployment URL by itself does not isolate the sheet.
+- The receiver uses MailApp for send-only mail access. Verify the actual Apps
+  Script manifest and execution account before consent or deployment; the mail
+  change does not narrow spreadsheet access.
 - Deploy the updated Apps Script receiver before the frontend when going live.
   The receiver adds a `Submission ID` header in Leads column I. Check that
   column is free or already has that header; leave columns A–H unchanged.

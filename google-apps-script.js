@@ -276,7 +276,7 @@ function sendLeadNotification(lead, name) {
       'Log in to your admin panel to view all leads.';
 
     const configured = PropertiesService.getScriptProperties().getProperty('NOTIFICATION_EMAIL');
-    GmailApp.sendEmail(configured?.trim() || DEFAULT_NOTIFICATION_EMAIL, subject, body);
+    MailApp.sendEmail(configured?.trim() || DEFAULT_NOTIFICATION_EMAIL, subject, body);
   } catch (e) {
     // Non-fatal — lead is already saved, just log the failure
     Logger.log('Email notification failed: ' + e.toString());
