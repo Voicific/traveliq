@@ -1,4 +1,4 @@
-import { GOOGLE_SCRIPT_URL } from '../config.ts';
+import { GOOGLE_SCRIPT_URL, IS_TRAVELIQ_STAGING } from '../config.ts';
 import { supabase } from '../lib/supabase.ts';
 
 export interface PendingLead {
@@ -28,7 +28,11 @@ export interface ManagedBlogPost {
   createdAt: string;
 }
 
-const PENDING_LEADS_KEY = 'traveliq_pending_leads';
+// Preserve the established production queue. Preview queues are never imported
+// from the unscoped key or a different preview receiver.
+const PENDING_LEADS_KEY = !GOOGLE_SCRIPT_URL ? null
+  : IS_TRAVELIQ_STAGING ? 'traveliq_pending_leads:preview:' + GOOGLE_SCRIPT_URL
+  : 'traveliq_pending_leads';
 const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
 
 async function postWithRetry(body: object, attempts = 3): Promise<boolean> {
@@ -146,6 +150,7 @@ function queueKey(lead: PendingLead): string {
 }
 
 export function getPendingLeads(): PendingLead[] {
+  if (!PENDING_LEADS_KEY) return [];
   try {
     return JSON.parse(localStorage.getItem(PENDING_LEADS_KEY) || '[]');
   } catch {
@@ -154,6 +159,7 @@ export function getPendingLeads(): PendingLead[] {
 }
 
 export function addPendingLead(lead: PendingLead): void {
+  if (!PENDING_LEADS_KEY) return;
   const pending = getPendingLeads();
   if (!pending.some(p => queueKey(p) === queueKey(lead))) {
     pending.push(lead);
@@ -166,6 +172,7 @@ export function getPendingCount(): number {
 }
 
 export async function flushPendingLeads(): Promise<number> {
+  if (!PENDING_LEADS_KEY) return 0;
   const pending = getPendingLeads();
   if (pending.length === 0) return 0;
   const saved = new Set<string>();

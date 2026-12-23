@@ -66,6 +66,7 @@ const server = createContext({
 const save = runInContext(receiver + '\ngetOrCreateSheet = () => sheet; addLead;', server);
 const browser = createContext({
   GOOGLE_SCRIPT_URL: 'https://dummy.test',
+  IS_TRAVELIQ_STAGING: false,
   crypto,
   TextEncoder,
   setTimeout: fn => fn(),
@@ -150,3 +151,56 @@ assert(mailLogs.some(message => message.includes('Email notification failed: Err
 assert.equal(save({ ...base, submissionId: 'bad-id' }).success, false);
 assert.equal(rows.length, 6);
 console.log('Passed: lost response, full queue replay, distinct IDs, concurrent legacy replay, failed write, failed mail, and default/overridden notification recipients.');
+
+// Simulate a Cloudflare branch alias serving successive builds on one origin.
+const previewStorage = new Map();
+const previewCalls = [];
+const legacyKey = 'traveliq_pending_leads';
+const oldPreviewLead = { ...base, message: 'Pre-fix preview attempt' };
+previewStorage.set(legacyKey, JSON.stringify([oldPreviewLead]));
+function previewClient(endpoint, staging = true) {
+  const context = createContext({
+    GOOGLE_SCRIPT_URL: endpoint,
+    IS_TRAVELIQ_STAGING: staging,
+    crypto, TextEncoder,
+    setTimeout: fn => fn(),
+    localStorage: {
+      getItem: key => previewStorage.get(key),
+      setItem: (key, value) => previewStorage.set(key, value),
+    },
+    fetch: async (url, options) => {
+      previewCalls.push({ url, lead: JSON.parse(options.body).payload.lead });
+      return { ok: true, json: async () => ({ success: true }) };
+    },
+  });
+  return runInContext(client + '\n({ postToSheet, addPendingLead, flushPendingLeads, getPendingLeads });', context);
+}
+const disabled = previewClient('');
+const disabledLead = { ...base, message: 'Disabled-preview attempt' };
+assert.equal(await disabled.postToSheet('addLead', { lead: disabledLead }), false);
+disabled.addPendingLead(disabledLead);
+assert.equal(disabled.getPendingLeads().length, 0);
+assert.equal(await disabled.flushPendingLeads(), 0);
+assert.equal(previewStorage.size, 1);
+assert.equal(previewStorage.get(legacyKey), JSON.stringify([oldPreviewLead]));
+assert.equal(previewCalls.length, 0);
+
+const first = previewClient('https://dummy.test/first');
+assert.equal(await first.flushPendingLeads(), 0);
+assert.equal(previewCalls.length, 0);
+const testLead = { ...base, submissionId: crypto.randomUUID(), message: 'TEST ONLY' };
+first.addPendingLead(testLead);
+assert.equal(first.getPendingLeads().length, 1);
+assert.equal(await previewClient('https://dummy.test/second').flushPendingLeads(), 0);
+assert.equal(await previewClient('').flushPendingLeads(), 0);
+assert.equal(previewCalls.length, 0);
+assert.equal(await previewClient('https://dummy.test/first').flushPendingLeads(), 1);
+assert.equal(previewCalls.length, 1);
+assert.equal(previewCalls[0].lead.submissionId, testLead.submissionId);
+assert.equal(previewCalls[0].url, 'https://dummy.test/first');
+assert.equal(previewStorage.get(legacyKey), JSON.stringify([oldPreviewLead]));
+// Production's established queue is unaffected in its own browser origin.
+assert.equal(await previewClient('https://dummy.test/prod', false).flushPendingLeads(), 1);
+assert.equal(previewCalls.length, 2);
+assert.equal(previewCalls[1].lead.message, oldPreviewLead.message);
+console.log('Passed: disabled preview does not queue, legacy preview data is not imported, test receivers are isolated, and production replay is preserved.');

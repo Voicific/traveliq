@@ -128,6 +128,9 @@ Add (aligned with the text-chat prompt in `SupplierChatbot.tsx`):
 - The receiver uses MailApp for send-only mail access. Verify the actual Apps
   Script manifest and execution account before consent or deployment; the mail
   change does not narrow spreadsheet access.
+- Use a clean browser profile and a deployment-specific preview URL for test
+  delivery. A disabled preview will not queue leads. Enabled previews use
+  receiver-specific queues and do not import the old unscoped preview queue.
 - Deploy the updated Apps Script receiver before the frontend when going live.
   The receiver adds a `Submission ID` header in Leads column I. Check that
   column is free or already has that header; leave columns A–H unchanged.

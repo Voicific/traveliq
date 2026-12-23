@@ -1,3 +1,4 @@
+import { GOOGLE_SCRIPT_URL } from '../config.ts';
 import React, { createContext, useState, useContext, ReactNode, useEffect, useCallback } from 'react';
 import {
   postToSheet,
@@ -69,6 +70,7 @@ export const LeadProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, []);
 
   const addLead = useCallback(async (data: Omit<Lead, 'timestamp'>) => {
+    if (!GOOGLE_SCRIPT_URL) return false;
     const lead: PendingLead = { ...data, timestamp: new Date().toISOString(), submissionId: crypto.randomUUID() };
 
     const ok = await postToSheet('addLead', { lead });
