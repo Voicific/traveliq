@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useSupabaseAuth } from '../context/SupabaseAuthContext.tsx';
+import { EmailAccess } from './FoundingBetaPage.tsx';
 import { AffiliateIcon } from '../components/icons/TravelIQIcons.tsx';
 
 const AffiliateHubLoginPage: React.FC = () => {
@@ -88,6 +89,7 @@ const AffiliateHubLoginPage: React.FC = () => {
           </p>
         </form>
 
+        <div className="mt-5 p-5 bg-[#0f1c2e] rounded-xl text-gray-200"><h2 className="font-semibold mb-3">Accepted affiliate? Sign in by email</h2><EmailAccess path="/affiliate-hub"/></div>
         <p className="text-center text-xs text-gray-600 mt-6">
           Access is granted to accepted TravelIQ affiliate partners only.
         </p>

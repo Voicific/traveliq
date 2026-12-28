@@ -28,6 +28,9 @@ import BlogPostPage from './pages/BlogPostPage.tsx';
 import AffiliateProgramPage from './pages/AffiliateProgramPage.tsx';
 import AffiliateHubLoginPage from './pages/AffiliateHubLoginPage.tsx';
 import AffiliateHubPage from './pages/AffiliateHubPage.tsx';
+import FoundingBetaPage from './pages/FoundingBetaPage.tsx';
+import ReferralPage from './pages/ReferralPage.tsx';
+import ProgrammeTermsPage from './pages/ProgrammeTermsPage.tsx';
 import AffiliateAdminPage from './pages/AffiliateAdminPage.tsx';
 import SupplierRegisterPage from './pages/SupplierRegisterPage.tsx';
 import SupplierLoginPage from './pages/SupplierLoginPage.tsx';
@@ -118,6 +121,9 @@ const AppContent: React.FC = () => {
               <Route path="/about" element={<AboutUsPage />} />
               <Route path="/blog" element={<BlogPage />} />
               <Route path="/blog/:id" element={<BlogPostPage />} />
+              <Route path="/beta" element={<FoundingBetaPage />} />
+              <Route path="/ref/:code" element={<ReferralPage />} />
+              <Route path="/programme-terms" element={<ProgrammeTermsPage />} />
               <Route path="/affiliate-program" element={<AffiliateProgramPage />} />
               <Route path="/affiliate-hub/login" element={<AffiliateHubLoginPage />} />
               <Route path="/affiliate-hub" element={<AffiliateHubPage />} />
