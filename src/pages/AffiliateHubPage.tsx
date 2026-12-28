@@ -308,7 +308,16 @@ const Card: React.FC<{ children: React.ReactNode; className?: string }> = ({ chi
 );
 
 /* ─── Dashboard Section ──────────────────────────────────────────────── */
-const DashboardSection: React.FC = () => {
+const DashboardSection: React.FC<{affiliateId:string|null}> = ({affiliateId}) => {
+  const [stats,setStats]=useState<{introductions:number; signed:number; paid:number; pending:number; approved:number}|null>(null);
+  const [earningsError,setEarningsError]=useState('');
+  const [payments,setPayments]=useState<{id:string;period_label:string;commission_amount:number;status:string}[]>([]);
+  useEffect(()=>{if(!affiliateId)return;setStats(null);(async()=>{
+    const [i,c]=await Promise.all([supabase.from('affiliate_introductions').select('status').eq('affiliate_id',affiliateId),supabase.from('affiliate_commissions').select('id,period_label,commission_amount,status').eq('affiliate_id',affiliateId).order('created_at',{ascending:false})]);
+    if(i.error||c.error){setEarningsError(i.error?.message||c.error?.message||'Unable to load');return;}
+    const rows=c.data??[];setPayments(rows);const sum=(s:string)=>rows.filter(r=>r.status===s).reduce((n,r)=>n+Number(r.commission_amount),0);
+    setStats({introductions:(i.data??[]).length,signed:(i.data??[]).filter(r=>r.status==='signed').length,paid:sum('paid'),pending:sum('pending'),approved:sum('approved')});
+  })();},[affiliateId]);
   const [checklist, setChecklist] = useState(ONBOARDING_STEPS);
 
   const toggle = (i: number) => {
@@ -331,9 +340,9 @@ const DashboardSection: React.FC = () => {
       {/* Stats row */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
-          { label: 'Introductions Registered', value: '0', icon: AffiliateIcon, color: 'text-cyan-400' },
-          { label: 'Active Suppliers', value: '0', icon: RecurringIcon, color: 'text-teal-400' },
-          { label: 'Commission Earned', value: '£0', icon: GrowthIcon, color: 'text-blue-400' },
+          { label: 'Introductions Registered', value: stats?String(stats.introductions):'—', icon: AffiliateIcon, color: 'text-cyan-400' },
+          { label: 'Signed introductions', value: stats?String(stats.signed):'—', icon: RecurringIcon, color: 'text-teal-400' },
+          { label: 'Commission paid', value: stats?'£'+stats.paid.toFixed(2):'—', icon: GrowthIcon, color: 'text-blue-400' },
         ].map(({ label, value, icon: Icon, color }) => (
           <Card key={label} className="flex items-center gap-4">
             <div className="p-3 rounded-lg bg-[#0a1628]/60">
@@ -377,26 +386,10 @@ const DashboardSection: React.FC = () => {
         </div>
       </Card>
 
-      {/* Commission tiers */}
-      <Card>
-        <h3 className="text-lg font-bold text-white mb-4">Your Commission Tiers</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {[
-            { tier: 'Standard', rate: '10%', unlock: 'From day one', color: 'text-gray-300', bg: 'bg-gray-700/30' },
-            { tier: 'Growth', rate: '15%', unlock: 'After 3 paying suppliers', color: 'text-cyan-300', bg: 'bg-cyan-900/30' },
-            { tier: 'Strategic Partner', rate: '20%', unlock: '£15,000+ annual revenue', color: 'text-blue-300', bg: 'bg-blue-900/30' },
-          ].map(({ tier, rate, unlock, color, bg }) => (
-            <div key={tier} className={`${bg} rounded-lg p-4 border border-cyan-400/10`}>
-              <p className={`text-2xl font-extrabold ${color}`}>{rate}</p>
-              <p className="text-sm font-semibold text-white">{tier}</p>
-              <p className="text-xs text-gray-400 mt-1">{unlock}</p>
-            </div>
-          ))}
-        </div>
-        <p className="text-xs text-gray-500 mt-4">
-          Commission is recurring — paid annually for as long as each supplier is an active TravelIQ client. Lifetime attribution applies.
-        </p>
-      </Card>
+      <Card><h3 className="text-lg font-bold text-white">Your commission: 20%</h3>
+      <p className="text-gray-300 mt-2">Eligible monthly and annual subscription payments received, subject to programme terms.</p>
+      {earningsError&&<p role="alert">{earningsError}</p>}{stats&&<p className="mt-3">Pending £{stats.pending.toFixed(2)} · Approved £{stats.approved.toFixed(2)} · Paid £{stats.paid.toFixed(2)}</p>}
+      <ul className="mt-4 space-y-2">{payments.map(p=><li key={p.id}>{p.period_label} · £{Number(p.commission_amount).toFixed(2)} · {p.status}</li>)}</ul></Card>
     </div>
   );
 };
@@ -650,8 +643,8 @@ const LinksSection: React.FC<LinksSectionProps> = ({ affiliateId, trackingCode }
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const affiliateLink = trackingCode
-    ? `https://traveliq.io/ref/${trackingCode}`
-    : 'https://traveliq.io/ref/PENDING';
+    ? `https://traveliq.biz/ref/${encodeURIComponent(trackingCode)}`
+    : 'Referral link unavailable';
 
   const copy = () => {
     navigator.clipboard.writeText(affiliateLink);
@@ -698,7 +691,7 @@ const LinksSection: React.FC<LinksSectionProps> = ({ affiliateId, trackingCode }
       <Card>
         <h3 className="text-lg font-bold text-white mb-2">Your Affiliate Tracking Link</h3>
         <p className="text-sm text-gray-400 mb-4">
-          Use this in emails, LinkedIn posts, and conversations. Any supplier who signs up through your link is permanently attributed to you — even if they sign months later.
+          Use this in emails, LinkedIn posts, and conversations. Suppliers can register their introduction through this link; TravelIQ verifies attribution before any commission is earned.
         </p>
         <div className="flex items-center gap-3 bg-[#0a1628]/60 border border-cyan-400/20 rounded-lg px-4 py-3">
           <code className="text-cyan-300 text-sm flex-1 truncate">{affiliateLink}</code>
@@ -764,7 +757,7 @@ const LinksSection: React.FC<LinksSectionProps> = ({ affiliateId, trackingCode }
       <Card>
         <h3 className="text-lg font-bold text-white mb-2">Register an Introduction</h3>
         <p className="text-sm text-gray-400 mb-4">
-          Register a supplier introduction <em>before</em> you make it — this locks in your attribution regardless of when they sign.
+          Register a supplier introduction for eligibility review. Only provide contact details you have permission to share.
         </p>
         {submitSuccess && (
           <div className="mb-4 p-3 rounded-lg bg-cyan-400/10 border border-cyan-400/20 text-cyan-300 text-sm">
@@ -875,10 +868,10 @@ const SupportSection: React.FC = () => (
         For commission queries, introduction status updates, or anything else — the TravelIQ affiliate team typically responds within one business day.
       </p>
       <a
-        href="mailto:hello@traveliq.io"
+        href="mailto:hello@traveliq.biz"
         className="inline-flex items-center gap-2 text-sm font-semibold text-cyan-400 hover:text-cyan-300 transition-colors"
       >
-        <Mail className="w-4 h-4" strokeWidth={1.5} /> hello@traveliq.io
+        <Mail className="w-4 h-4" strokeWidth={1.5} /> hello@traveliq.biz
       </a>
     </Card>
 
@@ -888,11 +881,11 @@ const SupportSection: React.FC = () => (
         {[
           {
             q: 'When do I get paid?',
-            a: 'Commission is paid quarterly, within 30 days of the quarter end. You\'ll receive a statement by email showing each active supplier and the commission amount.',
+            a: 'Commission is reviewed after a 30-day hold on eligible received payments. Track status in your dashboard.',
           },
           {
             q: 'How long does my attribution last?',
-            a: 'Lifetime. If you register a supplier introduction today and they sign up in 18 months, the commission is yours. There is no expiry on attribution.',
+            a: 'Valid attribution is subject to eligibility review and applies while the supplier and affiliate remain eligible.',
           },
           {
             q: 'What if a supplier I introduced already knows TravelIQ?',
@@ -904,7 +897,7 @@ const SupportSection: React.FC = () => (
           },
           {
             q: 'What can I say publicly about TravelIQ?',
-            a: 'You can describe TravelIQ in your own words, share the approved marketing materials, and include your affiliate link. Please don\'t make performance guarantees or pricing claims beyond what\'s in the programme materials. Full guidance is in the Programme Terms PDF.',
+            a: 'You can describe TravelIQ in your own words, share the approved marketing materials, and include your affiliate link. Please don\'t make performance guarantees or pricing claims beyond what\'s in the programme materials. Full guidance is on the programme terms page.',
           },
         ].map(({ q, a }, i) => (
           <div key={i} className="border-b border-cyan-400/10 pb-4 last:border-0 last:pb-0">
@@ -940,7 +933,7 @@ interface AffiliateProfile {
 }
 
 const AffiliateHubPage: React.FC = () => {
-  const { user, signOut } = useSupabaseAuth();
+  const { user, signOut, isLoading } = useSupabaseAuth();
   const navigate = useNavigate();
   const [activeSection, setActiveSection] = useState('dashboard');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -949,13 +942,14 @@ const AffiliateHubPage: React.FC = () => {
 
   // Redirect to login if not authenticated
   useEffect(() => {
-    if (!user) { navigate('/affiliate-hub/login'); }
-  }, [user, navigate]);
+    if (!isLoading && !user) { navigate('/affiliate-hub/login'); }
+  }, [user, navigate, isLoading]);
 
   // Load affiliate profile for the logged-in user
   useEffect(() => {
     if (!user) return;
     (async () => {
+      await supabase.rpc('claim_affiliate_profile');
       const { data } = await supabase
         .from('affiliate_profiles')
         .select('id,first_name,last_name,email,tracking_code,tier,commission_rate,status')
@@ -972,7 +966,7 @@ const AffiliateHubPage: React.FC = () => {
   };
 
   const sections: Record<string, React.ReactNode> = {
-    dashboard: <DashboardSection />,
+    dashboard: <DashboardSection affiliateId={profile?.id??null} />,
     training: <TrainingSection />,
     marketing: <MarketingSection />,
     links: <LinksSection affiliateId={profile?.id ?? null} trackingCode={profile?.tracking_code ?? null} />,
@@ -990,7 +984,7 @@ const AffiliateHubPage: React.FC = () => {
     );
   }
 
-  if (!profile) {
+  if (!profile || profile.status !== 'active') {
     return (
       <div className="min-h-screen bg-[#0a1628] flex items-center justify-center px-4">
         <div className="max-w-md text-center">
@@ -999,7 +993,7 @@ const AffiliateHubPage: React.FC = () => {
           <p className="text-gray-400 text-sm mb-4">
             Your affiliate profile hasn't been activated yet. If you've been accepted into the programme, please allow up to one business day or contact us.
           </p>
-          <a href="mailto:hello@traveliq.io" className="text-cyan-400 text-sm hover:underline">hello@traveliq.io</a>
+          <a href="mailto:hello@traveliq.biz" className="text-cyan-400 text-sm hover:underline">hello@traveliq.biz</a>
         </div>
       </div>
     );

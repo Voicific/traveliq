@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { useSuppliers } from '../context/SupplierContext.tsx';
 import { Supplier, SupplierType, GEMINI_VOICES } from '../types.ts';
 import { useLeads, Lead } from '../context/LeadContext.tsx';
@@ -917,6 +918,7 @@ const AdminPage: React.FC = () => {
       <div className="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between mb-8">
           <h1 className="text-4xl font-extrabold font-heading text-white">Admin Dashboard</h1>
+          <Link to="/affiliate-admin" className="mt-3 inline-block rounded-lg bg-cyan-500/20 px-4 py-2 text-cyan-300">Founding Beta & Affiliate administration</Link>
           {pendingCount > 0 && (
             <div className="flex items-center gap-3 bg-amber-900/30 border border-amber-500/30 px-4 py-2 rounded-lg">
               <span className="text-amber-300 text-sm font-medium">{pendingCount} lead{pendingCount > 1 ? 's' : ''} not yet synced to Sheets</span>
