@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Content, LiveServerMessage, Modality, Blob } from '@google/genai';
+import { IS_TRAVELIQ_STAGING } from '../config';
+import { fictionalPreviewAnswer,speakLocalPreview } from '../lib/safePreviewDemo';
 import { Supplier } from '../types.ts';
 import { LiveAvatar } from './LiveAvatar.tsx';
 import { useAI } from '../context/AIContext.tsx';
@@ -158,7 +160,9 @@ const SupplierAIChat: React.FC<{ supplier: Supplier }> = ({ supplier }) => {
     }; }, [cleanupLiveSession]);
     
     const handleSendTextMessage = useCallback(async () => {
-        if (!inputValue.trim() || isLoading || !ai) return;
+        if (!inputValue.trim() || isLoading) return;
+        if(IS_TRAVELIQ_STAGING){setDisplayConversation(prev=>[...prev,{role:'user',text:inputValue},{role:'model',text:fictionalPreviewAnswer(inputValue,supplier.knowledgeBaseText||'')}]);setInputValue('');return;}
+        if(!ai)return;
 
         const userMessage: DisplayMessage = { role: 'user', text: inputValue };
         setDisplayConversation(prev => [...prev, userMessage]);
@@ -212,6 +216,7 @@ const SupplierAIChat: React.FC<{ supplier: Supplier }> = ({ supplier }) => {
     }, [inputValue, isLoading, conversation, ai]);
 
     const handlePlayTTS = async (text: string, index: number) => {
+        if(IS_TRAVELIQ_STAGING){speakLocalPreview(text);return;}
         if (playingMessageIndex === index) {
             ttsCurrentAudioSourceRef.current?.stop();
             if (ttsHtmlAudioRef.current) {
@@ -293,6 +298,7 @@ const SupplierAIChat: React.FC<{ supplier: Supplier }> = ({ supplier }) => {
 
 
     const startLiveSession = useCallback(async () => {
+        if(IS_TRAVELIQ_STAGING){setMode('text');setDisplayConversation(prev=>[...prev,{role:'model',text:'Review simulation: microphone is disabled. Type a question and use local audio playback if available.'}]);return;}
         if (liveStatus !== 'idle' || !ai) return;
         setLiveStatus('connecting');
         setTranscript([]);

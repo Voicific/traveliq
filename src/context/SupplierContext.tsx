@@ -2,7 +2,8 @@ import React, { createContext, useState, useContext, ReactNode, useEffect, useRe
 import { Supplier } from '../types.ts';
 import { SEED_SUPPLIERS } from '../constants.ts';
 import { supabase } from '../lib/supabase.ts';
-import { mapRowToSupplier, mapSupplierToRow } from '../lib/supplierMapping.ts';
+import { mapRowToSupplier, mapSupplierToRow, SUPPLIER_DIRECTORY_FIELDS } from '../lib/supplierMapping.ts';
+import { IS_TRAVELIQ_STAGING } from '../config';
 import { useSupabaseAuth } from './SupabaseAuthContext.tsx';
 
 // Slug IDs used in constants.ts (e.g. 'british-airways') keyed by supplier name.
@@ -50,7 +51,7 @@ export const SupplierProvider: React.FC<{ children: ReactNode }> = ({ children }
       setIsLoading(true);
       setLoadStatus('pending');
       try {
-        let query = supabase.from('suppliers').select('*');
+        let query = supabase.from('suppliers').select(SUPPLIER_DIRECTORY_FIELDS);
 
         // Belt-and-braces alongside RLS: never pull unpublished profiles into the
         // list that feeds /suppliers. This matters most at build time — the
@@ -70,7 +71,7 @@ export const SupplierProvider: React.FC<{ children: ReactNode }> = ({ children }
         setLoadStatus('success');
       } catch (err) {
         console.error('Failed to load suppliers from Supabase:', err);
-        setLoadStatus('error');
+        if (IS_TRAVELIQ_STAGING) { setSuppliers(SEED_SUPPLIERS.map(s=>({...s,isDemo:true,isPublished:true,useElevenLabs:false,elevenLabsAgentId:undefined}))); setLoadStatus('success'); } else setLoadStatus('error');
       } finally {
         setIsLoading(false);
       }
@@ -83,7 +84,7 @@ export const SupplierProvider: React.FC<{ children: ReactNode }> = ({ children }
 
   const addSupplier = async (supplierData: Omit<Supplier, 'id'>) => {
     const row = mapSupplierToRow(supplierData);
-    const { data, error } = await supabase.from('suppliers').insert(row).select().single();
+    const { data, error } = await supabase.from('suppliers').insert(row).select(SUPPLIER_DIRECTORY_FIELDS).single();
     if (error) throw error;
     setSuppliers(prev => [mapRowToSupplier(data), ...prev]);
   };
@@ -93,7 +94,7 @@ export const SupplierProvider: React.FC<{ children: ReactNode }> = ({ children }
     // id may be a slug ('british-airways') for seed suppliers — translate to real DB UUID.
     const dbId = dbIdBySlug.current[id] ?? id;
     const row = mapSupplierToRow(rest);
-    const { data, error } = await supabase.from('suppliers').update(row).eq('id', dbId).select().single();
+    const { data, error } = await supabase.from('suppliers').update(row).eq('id', dbId).select(SUPPLIER_DIRECTORY_FIELDS).single();
     if (error) throw error;
     // Preserve the slug id in state so carousel links keep working.
     setSuppliers(prev => prev.map(s => s.id === id ? { ...mapRowToSupplier(data), id } : s));
@@ -123,7 +124,7 @@ export const SupplierProvider: React.FC<{ children: ReactNode }> = ({ children }
         is_demo: true,
         is_published: true, // demo profiles belong in the public directory
       }));
-      const { data, error } = await supabase.from('suppliers').insert(rows).select();
+      const { data, error } = await supabase.from('suppliers').insert(rows).select(SUPPLIER_DIRECTORY_FIELDS);
       if (error) throw error;
 
       const restored = (data || []).map(row => toStateSupplier(row as Record<string, unknown>));

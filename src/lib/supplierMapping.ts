@@ -1,3 +1,4 @@
+import { SEED_SUPPLIERS } from '../constants.ts';
 import { Supplier, SupplierType } from '../types.ts';
 
 /**
@@ -8,6 +9,7 @@ import { Supplier, SupplierType } from '../types.ts';
  * than the context) can share exactly the same mapping.
  */
 
+export const SUPPLIER_DIRECTORY_FIELDS = 'id,name,type,logo_url,banner_url,video_url,short_description,long_description,avatar_image_url,website_url,is_published,is_demo,created_at,updated_at';
 export const mapRowToSupplier = (row: Record<string, unknown>): Supplier => ({
   id: row.id as string,
   name: (row.name as string) || '',
@@ -18,16 +20,15 @@ export const mapRowToSupplier = (row: Record<string, unknown>): Supplier => ({
   longDescription: (row.long_description as string) || '',
   avatarImageUrl: (row.avatar_image_url as string) || '',
   websiteUrl: (row.website_url as string) || '',
-  knowledgeBaseUrl: (row.knowledge_base_url as string) || '',
-  knowledgeBaseText: (row.knowledge_base_text as string) || '',
-  geminiVoiceName: (row.gemini_voice_name as string) || 'Zephyr',
+  knowledgeBaseUrl: '',
+  knowledgeBaseText: row.is_demo === true ? (SEED_SUPPLIERS.find(s=>s.name===row.name)?.knowledgeBaseText || '') : '',
+  geminiVoiceName: 'Zephyr',
   videoUrl: (row.video_url as string) || undefined,
-  elevenLabsAgentId: (row.eleven_labs_agent_id as string) || undefined,
-  useElevenLabs: (row.use_eleven_labs as boolean) || false,
-  hedra_avatar_id: (row.hedra_avatar_id as string) || undefined,
-  isDemo: row.is_demo !== false,
+  elevenLabsAgentId: undefined,
+  useElevenLabs: false,
+  isDemo: row.is_demo === true,
   isPublished: row.is_published === true,
-  previewToken: (row.preview_token as string) || undefined,
+  previewToken: undefined,
 });
 
 export const mapSupplierToRow = (s: Omit<Supplier, 'id'>) => ({
@@ -39,14 +40,8 @@ export const mapSupplierToRow = (s: Omit<Supplier, 'id'>) => ({
   long_description: s.longDescription || null,
   avatar_image_url: s.avatarImageUrl || null,
   website_url: s.websiteUrl || null,
-  knowledge_base_url: s.knowledgeBaseUrl || null,
-  knowledge_base_text: s.knowledgeBaseText || null,
-  gemini_voice_name: s.geminiVoiceName || 'Zephyr',
   video_url: s.videoUrl || null,
-  eleven_labs_agent_id: s.elevenLabsAgentId || null,
-  use_eleven_labs: s.useElevenLabs || false,
-  hedra_avatar_id: s.hedra_avatar_id || null,
-  is_demo: s.isDemo !== false,
+  is_demo: s.isDemo === true,
   // Carry the real value through. This used to be hardcoded `true`, which meant
   // ANY admin edit silently republished an unlisted supplier. Defaults to false
   // (matching the DB default) so a profile is never published by omission.

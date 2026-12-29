@@ -247,32 +247,9 @@ const SupplierForm: React.FC<{ supplier?: Supplier; onSave: (s: any) => Promise<
         <div><div className={labelContainerClass}><label className={labelClass}>Hedra Avatar ID</label><Tooltip text="Optional: Unique ID for a Hedra live avatar." /></div><input type="text" name="hedra_avatar_id" value={formData.hedra_avatar_id} onChange={handleChange} className={inputClass} /></div>
         <div><div className={labelContainerClass}><label className={labelClass}>Gemini Voice</label><Tooltip text="Pre-built voice used when ElevenLabs is not configured." /></div><select name="geminiVoiceName" value={formData.geminiVoiceName} onChange={handleChange} className={inputClass}>{GEMINI_VOICES.map(v => <option key={v} value={v}>{v}</option>)}</select></div>
       </div>
-      <div className="border border-cyan-400/20 rounded-lg p-4 bg-[#0a1628]/40">
-        <div className="flex items-center gap-3 mb-3">
-          <input type="checkbox" id="useElevenLabs" name="useElevenLabs" checked={formData.useElevenLabs} onChange={handleChange} className="w-4 h-4 accent-cyan-400" />
-          <label htmlFor="useElevenLabs" className="text-sm font-semibold text-white">Use ElevenLabs voice (premium)</label>
-          <Tooltip text="When enabled, the supplier chatbot uses ElevenLabs for high-quality, branded voice playback. Falls back to Gemini if ElevenLabs fails." />
-        </div>
-        <div><div className={labelContainerClass}><label className={labelClass}>ElevenLabs Voice ID</label><Tooltip text="Paste the voice ID from your ElevenLabs voice library (e.g. 21m00Tcm4TlvDq8ikWAM)." /></div><input type="text" name="elevenLabsAgentId" value={formData.elevenLabsAgentId} onChange={handleChange} disabled={!formData.useElevenLabs} placeholder="ElevenLabs voice ID" className={inputClass + (formData.useElevenLabs ? '' : ' opacity-50')} /></div>
-      </div>
+      <p className="text-amber-200 text-sm">Private AI configuration is not loaded into the directory editor. Owner dashboard or restricted database management only. Dedicated real supplier AI is disabled during security review.</p>
       <div><div className="flex justify-between items-center"><div className={labelContainerClass}><label className={labelClass}>Short Description</label><Tooltip text="One-sentence tagline for the directory card." /></div><button type="button" onClick={() => handleGenerate('short')} disabled={isGeneratingShort || !ai} className={aiButtonClass}>{isGeneratingShort && <LoadingSpinner className="h-4 w-4 mr-1" />} Generate</button></div><textarea name="shortDescription" value={formData.shortDescription} onChange={handleChange} rows={2} required className={inputClass} /></div>
-      <div><div className="flex justify-between items-center"><div className={labelContainerClass}><label className={labelClass}>Long Description</label><Tooltip text="Primary knowledge base for the AI. Confidential." /></div><button type="button" onClick={() => handleGenerate('long')} disabled={isGeneratingLong || !ai} className={aiButtonClass}>{isGeneratingLong && <LoadingSpinner className="h-4 w-4 mr-1" />} Generate</button></div><textarea name="longDescription" value={formData.longDescription} onChange={handleChange} rows={4} required className={inputClass} /></div>
-      <div><div className="flex justify-between items-center"><div className={labelContainerClass}><label className={labelClass}>Knowledge Base URLs</label><Tooltip text="One URL per line. AI will scrape and summarise." /></div><button type="button" onClick={handleScrapeURLs} disabled={isScraping || !ai} className={aiButtonClass}>{isScraping && <LoadingSpinner className="h-4 w-4 mr-1" />} Scrape URLs</button></div><textarea name="knowledgeBaseUrl" value={formData.knowledgeBaseUrl} onChange={handleChange} rows={3} placeholder="https://supplier.com/agents" className={inputClass} /></div>
-      <div><div className={labelContainerClass}><label className={labelClass}>Upload Documents (PDF, PPT)</label><Tooltip text="Max 20MB. AI reads and extracts key information." /></div><input type="file" multiple onChange={handleFileUpload} accept=".pdf,.pptx,.ppt" className="mt-1 block w-full text-sm text-gray-300 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-brand-light/10 file:text-white hover:file:bg-brand-light/20" disabled={isSaving || !ai} />
-        {processingFiles.length > 0 && (
-          <div className="mt-2 space-y-1 text-sm p-2 bg-[#0a1628]/30 rounded-md border border-cyan-400/10">
-            {processingFiles.map((f, i) => (
-              <div key={i} className="flex items-center justify-between gap-2">
-                <span className="truncate text-white">{f.name}</span>
-                {f.status === 'processing' && <span className="text-cyan-400 flex items-center gap-1 text-xs"><LoadingSpinner className="h-4 w-4" />{f.message}</span>}
-                {f.status === 'success' && <span className="text-green-400 text-xs">✓ Added</span>}
-                {f.status === 'error' && <span className="text-red-400 text-xs" title={f.message}>✗ Error</span>}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-      <div><div className="flex justify-between items-center"><div className={labelContainerClass}><label className={labelClass}>Knowledge Base Text</label><Tooltip text="Paste raw text here. This is confidential and used only for your AI." /></div><button type="button" onClick={handleEnhanceContent} disabled={isEnhancing || !ai} className={aiButtonClass}>{isEnhancing && <LoadingSpinner className="h-4 w-4 mr-1" />} Enhance</button></div><textarea name="knowledgeBaseText" value={formData.knowledgeBaseText} onChange={handleChange} rows={6} placeholder="Paste document text, FAQs, or scraped content here..." className={inputClass} /></div>
+      <div><div className="flex justify-between items-center"><div className={labelContainerClass}><label className={labelClass}>Long Description</label><Tooltip text="Public directory description. Never include private material." /></div><button type="button" onClick={() => handleGenerate('long')} disabled={isGeneratingLong || !ai} className={aiButtonClass}>{isGeneratingLong && <LoadingSpinner className="h-4 w-4 mr-1" />} Generate</button></div><textarea name="longDescription" value={formData.longDescription} onChange={handleChange} rows={4} required className={inputClass} /></div>
       <div className="flex justify-end gap-4 pt-4 border-t border-cyan-400/10">
         <button type="button" onClick={onCancel} className="bg-brand-light/10 text-white font-bold py-2 px-4 rounded-md hover:bg-brand-light/20">Cancel</button>
         <button type="submit" disabled={isSaving} className="bg-cyan-400 text-white font-bold py-2 px-4 rounded-md hover:bg-brand-magenta flex items-center disabled:opacity-50">{isSaving && <LoadingSpinner className="mr-2 h-4 w-4" />}{isSaving ? 'Saving...' : (supplier ? 'Save Changes' : 'Add Supplier')}</button>
@@ -824,10 +801,7 @@ const AdminPage: React.FC = () => {
   }, [activeTab, supplierAccountsLoaded, loadSupplierAccounts]);
 
   const handleSupplierApproval = async (id: string, is_approved: boolean) => {
-    const { error } = await supabase
-      .from('profiles')
-      .update({ is_approved })
-      .eq('id', id);
+    const { error } = await supabase.rpc('set_supplier_approval',{p_id:id,p_approved:is_approved});
     if (error) { showNotification('error', `Failed: ${error.message}`); return; }
     setSupplierAccounts(prev => prev.map(a => a.id === id ? { ...a, is_approved } : a));
     showNotification('success', is_approved ? 'Supplier approved — they can now access the dashboard.' : 'Access revoked.');

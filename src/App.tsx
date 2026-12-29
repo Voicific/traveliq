@@ -82,6 +82,10 @@ const FloatingVeeWidget: React.FC = () => {
   );
 };
 
+const ProgrammeReviewGate: React.FC<{children:React.ReactNode}> = ({children}) => {
+  const enabled=IS_TRAVELIQ_STAGING && import.meta.env.VITE_TRAVELIQ_STAGING_PROGRAMME_TEST==='true';
+  return enabled ? <>{children}</> : <section className="max-w-3xl mx-auto px-6 py-16"><h1 className="text-3xl font-bold">Programme not yet open</h1><p className="mt-4">TravelIQ is reviewing beta and affiliate terms and completing security tests. Applications and supplier referrals are not open yet.</p></section>;
+};
 const AppContent: React.FC = () => {
   const { isContactModalOpen, contactPurpose, closeContactModal, isVeeChatOpen, closeVeeChat } = useUI();
   const { addLead } = useLeads();
@@ -130,12 +134,12 @@ const AppContent: React.FC = () => {
               <Route path="/about" element={<AboutUsPage />} />
               <Route path="/blog" element={<BlogPage />} />
               <Route path="/blog/:id" element={<BlogPostPage />} />
-              <Route path="/beta" element={<FoundingBetaPage />} />
-              <Route path="/ref/:code" element={<ReferralPage />} />
+              <Route path="/beta" element={<ProgrammeReviewGate><FoundingBetaPage /></ProgrammeReviewGate>} />
+              <Route path="/ref/:code" element={<ProgrammeReviewGate><ReferralPage /></ProgrammeReviewGate>} />
               <Route path="/programme-terms" element={<ProgrammeTermsPage />} />
-              <Route path="/affiliate-program" element={<AffiliateProgramPage />} />
-              <Route path="/affiliate-hub/login" element={<AffiliateHubLoginPage />} />
-              <Route path="/affiliate-hub" element={<AffiliateHubPage />} />
+              <Route path="/affiliate-program" element={<ProgrammeReviewGate><AffiliateProgramPage /></ProgrammeReviewGate>} />
+              <Route path="/affiliate-hub/login" element={<ProgrammeReviewGate><AffiliateHubLoginPage /></ProgrammeReviewGate>} />
+              <Route path="/affiliate-hub" element={<ProgrammeReviewGate><AffiliateHubPage /></ProgrammeReviewGate>} />
               <Route path="/supplier-portal/register" element={<SupplierRegisterPage />} />
               <Route path="/supplier-portal/login" element={<SupplierLoginPage />} />
               <Route path="/supplier-portal/dashboard" element={<SupplierDashboardPage />} />

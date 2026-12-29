@@ -4,11 +4,11 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { EyeOff } from 'lucide-react';
 import { useSuppliers } from '../context/SupplierContext.tsx';
-import { mapRowToSupplier } from '../lib/supplierMapping.ts';
+
 import { useAgent } from '../context/AgentContext.tsx';
 import { useLeads } from '../context/LeadContext.tsx';
 import { usePageMeta } from '../hooks/usePageMeta';
-import { supabase } from '../lib/supabase.ts';
+import { SEED_SUPPLIERS } from '../constants.ts';
 import { Supplier } from '../types.ts';
 import SupplierAIChat from '../components/SupplierAIChat.tsx';
 
@@ -149,25 +149,9 @@ const SupplierProfilePage: React.FC<SupplierProfilePageProps> = ({ mode = 'publi
             return;
         }
 
-        // Preview: the row is unpublished, so RLS hides it from every normal
-        // query. The token-keyed RPC is the only way in.
-        let cancelled = false;
-        const loadPreview = async () => {
-            setIsResolving(true);
-            try {
-                const { data, error } = await supabase.rpc('get_supplier_by_preview_token', { token });
-                if (error) throw error;
-                const row = Array.isArray(data) ? data[0] : data;
-                if (!cancelled) setSupplier(row ? mapRowToSupplier(row as Record<string, unknown>) : null);
-            } catch (err) {
-                console.error('Failed to resolve preview supplier:', err);
-                if (!cancelled) setSupplier(null);
-            } finally {
-                if (!cancelled) setIsResolving(false);
-            }
-        };
-        loadPreview();
-        return () => { cancelled = true; };
+        // Old bearer links are intentionally disabled; no private supplier row is requested.
+        setSupplier(null);
+        setIsResolving(false);
     }, [isPreview, id, token, getSupplierById]);
 
     usePageMeta(
@@ -205,17 +189,15 @@ const SupplierProfilePage: React.FC<SupplierProfilePageProps> = ({ mode = 'publi
     if (!supplier) {
         return (
             <div className="flex items-center justify-center min-h-screen">
-                <p className="text-white text-xl">Supplier not found.</p>
+                <p className="text-white text-xl">{isPreview ? "Private preview links are disabled during security review." : "Supplier not found."}</p>
             </div>
         );
     }
 
     // Only explicitly fictional profiles and the existing private preview bypass
     // the agent profile form. Real profiles retain their current registration flow.
-    const isPublicDemo = !isPreview && supplier.isDemo === true;
-    if (!agentDetails && !isPreview && !isPublicDemo) {
-        return <LeadCaptureModal supplierName={supplier.name} onSubmit={handleLeadSubmit} />;
-    }
+    const isPublicDemo = !isPreview && supplier.isDemo === true && SEED_SUPPLIERS.some(s=>s.name===supplier.name && s.id===supplier.id);
+
 
     return (
         <div>
@@ -307,7 +289,7 @@ const SupplierProfilePage: React.FC<SupplierProfilePageProps> = ({ mode = 'publi
                         <h2 className="text-2xl font-bold font-heading text-white">AI Sales Support Chat</h2>
                         <p className="text-gray-300 mt-2">Speak or type your question below to get an instant response from the AI sales assistant for {supplier.name}.</p>
                         <div className="mt-4">
-                           <SupplierAIChat supplier={supplier} />
+                           {isPublicDemo ? <SupplierAIChat supplier={supplier} /> : <p role="status">Dedicated AI is unavailable for real suppliers while secure access and voice integration are being verified. Contact the supplier using its official channels.</p>}
                         </div>
                     </div>
                 </div>

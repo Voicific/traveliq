@@ -2,6 +2,8 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase.ts';
 import { useSupabaseAuth } from '../context/SupabaseAuthContext.tsx';
+import PrivateApprovedAnswers from '../components/PrivateApprovedAnswers';
+import { SUPPLIER_DIRECTORY_FIELDS } from '../lib/supplierMapping';
 import { SupplierType } from '../types.ts';
 
 interface SupplierRow {
@@ -55,13 +57,11 @@ const SupplierDashboardPage: React.FC = () => {
   const loadData = useCallback(async () => {
     if (!user) return;
     setLoading(true);
-    const { data: supplierData } = await supabase
-      .from('suppliers')
-      .select('*')
-      .eq('owner_id', user.id)
-      .maybeSingle();
-    setSupplier(supplierData as SupplierRow | null);
-
+    const { data: supplierData, error } = await supabase.rpc('my_supplier_directory_entry');
+    if(error) setMessage(error.message);
+    const {data: privateConfig,error:configError}=supplierData ? await supabase.from('supplier_private_config').select('knowledge_base_text,gemini_voice_name,use_eleven_labs,eleven_labs_agent_id').eq('supplier_id',supplierData.id).maybeSingle() : {data:null,error:null};
+    if(configError) setMessage(configError.message);
+    setSupplier(supplierData ? {...supplierData,...privateConfig} as SupplierRow : null);
     if (supplierData) {
       const { data: leadData } = await supabase
         .from('leads')
@@ -85,13 +85,14 @@ const SupplierDashboardPage: React.FC = () => {
         name: profile?.company_name || 'My Travel Brand',
         type: SupplierType.Airline,
         is_published: false,
+        is_demo: false,
       })
-      .select()
+      .select(SUPPLIER_DIRECTORY_FIELDS)
       .single();
     setSaving(false);
     if (error) { setMessage(`Error: ${error.message}`); return; }
-    setSupplier(data as SupplierRow);
-    setMessage('Profile created. Fill in the details and publish when you\'re ready.');
+    setSupplier({...data,owner_id:user.id,knowledge_base_text:null,use_eleven_labs:false,eleven_labs_agent_id:null,gemini_voice_name:"Zephyr"} as SupplierRow);
+    setMessage('Profile created. Fill in public details and request admin review before publication.');
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -109,15 +110,12 @@ const SupplierDashboardPage: React.FC = () => {
         short_description: supplier.short_description,
         long_description: supplier.long_description,
         website_url: supplier.website_url,
-        knowledge_base_text: supplier.knowledge_base_text,
-        is_published: supplier.is_published,
-        use_eleven_labs: supplier.use_eleven_labs,
-        eleven_labs_agent_id: supplier.eleven_labs_agent_id,
-        gemini_voice_name: supplier.gemini_voice_name,
       })
       .eq('id', supplier.id);
+    if (error) { setSaving(false); setMessage(`Error: ${error.message}`); return; }
+    const {error: configError} = await supabase.from('supplier_private_config').upsert({supplier_id:supplier.id,knowledge_base_text:supplier.knowledge_base_text,gemini_voice_name:supplier.gemini_voice_name,use_eleven_labs:supplier.use_eleven_labs,eleven_labs_agent_id:supplier.eleven_labs_agent_id});
     setSaving(false);
-    if (error) { setMessage(`Error: ${error.message}`); return; }
+    if(configError){setMessage('Public profile saved, but private settings were not saved: '+configError.message);return;}
     setMessage('Saved.');
     setTimeout(() => setMessage(null), 3000);
   };
@@ -242,10 +240,10 @@ const SupplierDashboardPage: React.FC = () => {
                 <div className="flex items-center justify-between gap-4 pb-4 border-b border-cyan-400/10">
                   <div>
                     <p className="text-white font-bold">Status: {supplier.is_published ? <span className="text-green-400">Published</span> : <span className="text-yellow-400">Draft</span>}</p>
-                    <p className="text-gray-400 text-sm">{supplier.is_published ? 'Visible in the public directory.' : 'Only visible to you. Toggle when ready.'}</p>
+                    <p className="text-gray-400 text-sm">{supplier.is_published ? 'Visible in the public directory.' : 'Draft is visible to you and admin. Contact admin to approve publication.'}</p>
                   </div>
                   <label className="inline-flex items-center gap-2">
-                    <input type="checkbox" checked={supplier.is_published} onChange={e => setSupplier({ ...supplier, is_published: e.target.checked })} className="w-4 h-4 accent-cyan-400" />
+                    <input type="checkbox" checked={supplier.is_published} disabled onChange={e => setSupplier({ ...supplier, is_published: e.target.checked })} className="w-4 h-4 accent-cyan-400" />
                     <span className="text-white text-sm">Published</span>
                   </label>
                 </div>
@@ -293,8 +291,8 @@ const SupplierDashboardPage: React.FC = () => {
                 <div><label className={labelClass}>Video Presentation URL</label><input value={supplier.video_url ?? ''} onChange={e => setSupplier({ ...supplier, video_url: e.target.value })} placeholder="YouTube / Vimeo / HeyGen / Synthesia URL" className={inputClass} /></div>
                 <div><label className={labelClass}>Website URL</label><input value={supplier.website_url ?? ''} onChange={e => setSupplier({ ...supplier, website_url: e.target.value })} placeholder="https://yourbrand.com" className={inputClass} /></div>
 
-                <div><label className={labelClass}>Short description (one-line tagline)</label><textarea value={supplier.short_description ?? ''} onChange={e => setSupplier({ ...supplier, short_description: e.target.value })} rows={2} className={inputClass} /></div>
-                <div><label className={labelClass}>Long description</label><textarea value={supplier.long_description ?? ''} onChange={e => setSupplier({ ...supplier, long_description: e.target.value })} rows={5} className={inputClass} /></div>
+                <div><label className={labelClass}>Public short description (no private content)</label><textarea value={supplier.short_description ?? ''} onChange={e => setSupplier({ ...supplier, short_description: e.target.value })} rows={2} className={inputClass} /></div>
+                <div><label className={labelClass}>Public long description (no private content)</label><textarea value={supplier.long_description ?? ''} onChange={e => setSupplier({ ...supplier, long_description: e.target.value })} rows={5} className={inputClass} /></div>
 
                 <div>
                   <label className={labelClass}>Knowledge base (your AI's memory)</label>
@@ -303,7 +301,7 @@ const SupplierDashboardPage: React.FC = () => {
                 </div>
 
                 <div className="border border-cyan-400/20 rounded-lg p-4 bg-[#0a1628]/40 space-y-3">
-                  <p className="text-white font-semibold">Voice settings</p>
+                  <p className="text-white font-semibold">Voice settings (stored only; dedicated voice disabled)</p>
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div><label className={labelClass}>Gemini voice (default)</label>
                       <select value={supplier.gemini_voice_name} onChange={e => setSupplier({ ...supplier, gemini_voice_name: e.target.value })} className={inputClass}>
@@ -329,6 +327,7 @@ const SupplierDashboardPage: React.FC = () => {
               </form>
             )}
 
+            {tab === 'profile' && <PrivateApprovedAnswers supplierId={supplier.id} />}
             {tab === 'leads' && (
               <div className="bg-gradient-to-br from-[#0f1c2e]/80 to-[#0d2d3d]/80 border border-cyan-400/10 rounded-xl p-6">
                 {leads.length === 0 ? (
