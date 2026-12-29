@@ -1,0 +1,75 @@
+// Isolated local PGlite synthetic accounting regression. No external services.
+import {pathToFileURL} from 'node:url';import {resolve} from 'node:path';import {readFile,readdir} from 'node:fs/promises';import assert from 'node:assert/strict';
+const {PGlite}=await import(process.env.PGLITE_MODULE?pathToFileURL(resolve(process.env.PGLITE_MODULE)).href:'@electric-sql/pglite');
+const db=new PGlite();
+await db.exec(`create role anon;create role authenticated;create schema auth;
+create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,raw_user_meta_data jsonb default '{}');
+create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+grant usage on schema auth,public to anon,authenticated;
+grant execute on function auth.uid() to anon,authenticated;
+alter default privileges in schema public grant all on tables to anon,authenticated;`);
+const base=new URL('../supabase/migrations/',import.meta.url);
+for(const f of (await readdir(base)).filter(f=>f.endsWith('.sql')).sort()){try{await db.exec(await readFile(new URL(f,base),'utf8'));console.log('PASS migration',f)}catch(e){console.log('FAIL migration',f,e.message);throw e}}
+const [admin,alice,bob,supplier1,supplier2,outsider]=[1,2,3,4,5,6].map(n=>'00000000-0000-4000-8000-00000000000'+n);
+for(const [id,email] of [[admin,'admin'],[alice,'alice'],[bob,'bob'],[supplier1,'sup1'],[supplier2,'sup2'],[outsider,'other']])await db.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())',[id,email+'@example.invalid']);
+await db.query("update profiles set role='admin' where id=$1",[admin]);
+const as=async(role,id,sql,args=[])=>{await db.exec('set role '+role);try{await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id||'']);return await db.query(sql,args)}finally{await db.exec('reset role')}};
+const u=(id,sql,args=[])=>as('authenticated',id,sql,args);
+const deny=async(fn,label,match)=>{try{await fn();throw Error('NOT DENIED '+label)}catch(e){if(e.message.startsWith('NOT DENIED')||(match&&!e.message.includes(match)))throw e;console.log('PASS denied',label)}};
+await deny(()=>u(admin,"select prepare_affiliate_payout(gen_random_uuid(),current_date)"),'closed settlement','Programme is not open');
+await u(admin,"select set_programme_activation('affiliate',true,'founding-v1','TEST ONLY synthetic owner approval')");
+async function partner(uid,email,code,supplier,company){
+ const app=(await db.query("insert into affiliate_applications(first_name,last_name,email,country,role,experience,terms_version) values('Test','Affiliate',$1,'UK','Agent','Synthetic','founding-v1') returning id",[email+'@example.invalid'])).rows[0].id;
+ const aff=(await u(admin,"select accept_affiliate_application($1,$2,null) as id",[app,code])).rows[0].id;
+ await u(uid,"select claim_affiliate_profile()");
+ assert.equal((await u(uid,'select id from affiliate_profiles')).rows[0].id,aff);
+ await u(supplier,"select submit_supplier_referral($1,$2,'Contact','hotel')",[code,company]);
+ const intro=(await u(admin,"select id from affiliate_introductions where affiliate_id=$1",[aff])).rows[0].id;
+ await u(admin,"update affiliate_introductions set status='signed',subscription_type='monthly' where id=$1",[intro]);return [aff,intro];
+}
+const [aa,ia]=await partner(alice,'alice','ALICE-01',supplier1,'Company A');
+const [bb,ib]=await partner(bob,'bob','BOB-001',supplier2,'Company B');
+const period=(await db.query("select ((date_trunc('month',now() at time zone 'UTC')-interval '1 month')::date)::text as d")).rows[0].d;
+const old="date_trunc('month',now())-interval '3 months'";
+const pay=async(intro,ref,amount,when=old,approve=true)=>{
+ const id=(await u(admin,"select record_confirmed_affiliate_payment($1,$2,$3,"+when+") as id",[intro,ref,amount])).rows[0].id;
+ if(approve)await u(admin,"update affiliate_commissions set status='approved' where id=$1",[id]);return id;
+};
+const prepare=async(aff,id=admin)=>(await u(id,'select prepare_affiliate_payout($1,$2) as result',[aff,period])).rows[0].result;
+const sum=async(aff,id)=>(await u(id,'select affiliate_settlement_summary($1) as r',[aff])).rows[0].r;
+const refund=async(cid,ref,n)=>(await u(admin,"select record_affiliate_refund($1,$2,$3,date_trunc('day',now())) as id",[cid,ref,n])).rows[0].id;
+const ca=await pay(ia,'A-1',200);assert.deepEqual(await prepare(aa),{status:'carry_forward',amount:40});
+const cb=await pay(ia,'A-2',100);await pay(ia,'A-held',100,'now()',false);
+await deny(()=>u(alice,'select record_affiliate_refund($1,$2,25,now())',[ca,'NOPE-1']),'ordinary user refund');
+const rid=await refund(ca,'REF-A1',25);assert.equal(await refund(ca,'REF-A1',25),rid);
+await deny(()=>refund(ca,'REF-A1',30),'conflicting refund ID');
+await deny(()=>refund(ca,'REF-over',176),'over-refund');
+await deny(()=>u(alice,'select prepare_affiliate_payout($1,$2)',[aa,period]),'ordinary user preparation');
+await deny(()=>u(bob,'select affiliate_settlement_summary($1)',[aa]),'cross-affiliate summary');
+await deny(()=>as('anon','','select affiliate_settlement_summary($1)',[aa]),'anonymous summary');
+await deny(()=>u(admin,"update affiliate_refund_adjustments set net_refund=1 where id=$1",[rid]),'immutable verified refund');
+const batch=await prepare(aa);assert.equal(batch.status,'prepared');assert.equal(batch.amount,55);
+assert.deepEqual(await prepare(aa),batch);
+assert.equal((await u(admin,'select * from affiliate_payout_reservations where batch_id=$1',[batch.batch_id])).rows.length,2);
+const balance=await sum(aa,alice);assert.equal(balance.pending,20);assert.equal(balance.available,0);assert.equal(balance.reserved,55);
+assert.equal(balance.history[0].status,'prepared');
+assert.equal((await u(alice,'select * from affiliate_payout_batches')).rows?.length??0,0);
+await deny(()=>u(admin,"update affiliate_payout_batches set status='cancelled' where id=$1",[batch.batch_id]),'raw batch mutation');
+await refund(cb,'REF-A2',50);
+const after=await sum(aa,alice);assert.equal(after.reserved,0);assert.equal(after.available,45);assert.equal(after.history[0].status,'cancelled');
+assert.equal((await prepare(aa)).status,'cancelled');
+assert.equal((await u(admin,'select * from affiliate_payout_batch_items where batch_id=$1',[batch.batch_id])).rows.length,2);
+// Full refund means zero commission. Under-minimum carries forward; held receipt stays pending.
+await refund(ca,'REF-A1-FULL',175);
+assert.equal((await sum(aa,alice)).available,10);
+const bc=await pay(ib,'B-1',300);const bbatch=await prepare(bb);assert.equal(bbatch.amount,60);
+await u(admin,"update affiliate_commissions set status='disputed' where id=$1",[bc]);
+assert.equal((await sum(bb,bob)).reserved,0);assert.equal((await prepare(bb)).status,'cancelled');
+await deny(()=>u(admin,"update affiliate_commissions set status='paid',paid_at=now(),payment_reference='FAKE' where id=$1",[ca]),'actual paid marking disabled');
+await u(admin,"select cancel_affiliate_payout($1,'TEST duplicate cancellation')",[batch.batch_id]);
+assert.equal((await sum(aa,alice)).history.length,1);
+await u(admin,"select set_programme_activation('affiliate',false,null,'TEST closure')");
+await deny(()=>refund(ca,'REF-after-close',1),'closed refund','Programme is not open');
+await deny(()=>prepare(aa),'closed prep','Programme is not open');
+console.log('PASS receipt adjustments, idempotency, £50 carry-forward, reserved/history, refund/dispute cancellation, own-only balances, no payout');
+await db.close();

@@ -1,3 +1,4 @@
+import { AffiliateSettlementSummary } from '../components/AffiliateSettlement';
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useSupabaseAuth } from '../context/SupabaseAuthContext.tsx';
@@ -387,9 +388,10 @@ const DashboardSection: React.FC<{affiliateId:string|null}> = ({affiliateId}) =>
       </Card>
 
       <Card><h3 className="text-lg font-bold text-white">Your commission: 20%</h3>
-      <p className="text-gray-300 mt-2">Flat 20% of eligible net monthly and annual subscription receipts, excluding VAT and refunds. After a 30-day hold, planned payouts run monthly once cleared unpaid earnings reach £50. Smaller balances carry forward. Payout settlement is disabled in this review.</p>
-      {earningsError&&<p role="alert">{earningsError}</p>}{stats&&<p className="mt-3">Pending £{stats.pending.toFixed(2)} · Approved £{stats.approved.toFixed(2)} · Paid £{stats.paid.toFixed(2)}</p>}
+      <p className="text-gray-300 mt-2">Flat 20% of eligible net monthly and annual subscription receipts, excluding VAT and refunds. After a 30-day hold, planned payouts run monthly once cleared unpaid earnings reach £50. Smaller balances carry forward. Payout preparation is internal only; actual transfers remain disabled in this review.</p>
+      {earningsError&&<p role="alert">{earningsError}</p>}<p className="mt-3 text-xs">Original receipt commission amounts below, before refund adjustments. Use the reconciled balance summary for preparation.</p>
       <ul className="mt-4 space-y-2">{payments.map(p=><li key={p.id}>{p.period_label} · £{Number(p.commission_amount).toFixed(2)} · {p.status}</li>)}</ul></Card>
+      <AffiliateSettlementSummary affiliateId={affiliateId}/>
     </div>
   );
 };

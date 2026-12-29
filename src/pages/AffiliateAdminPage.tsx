@@ -1,3 +1,4 @@
+import { AffiliateSettlementAdmin } from '../components/AffiliateSettlement';
 import React, { useState, useEffect, useCallback } from 'react';
 import { BetaAdmin } from './FoundingBetaPage.tsx';
 import { supabase } from '../lib/supabase.ts';
@@ -652,8 +653,8 @@ const CommissionsTab: React.FC = () => {
                       Approve
                     </button>
                   )}
-                  {row.status !== 'disputed' && <button className="text-xs text-amber-300" onClick={async()=>{const {error}=await supabase.from('affiliate_commissions').update({status:'disputed'}).eq('id',row.id);setPaymentError(error?.message??'');load();}}>Flag dispute/refund</button>}
-                  {row.status === 'approved' && <span className="text-xs text-amber-200">Payout disabled pending monthly £50 threshold and refund reconciliation</span>}
+                  {row.status !== 'disputed' && <button className="text-xs text-amber-300" onClick={async()=>{const {error}=await supabase.from('affiliate_commissions').update({status:'disputed'}).eq('id',row.id);setPaymentError(error?.message??'');load();}}>Flag dispute (refund amounts in settlement tab)</button>}
+                  {row.status === 'approved' && <span className="text-xs text-amber-200">Use monthly payout preparation; actual transfer remains disabled</span>}
                 </div>
               </div>
             </div>
@@ -748,14 +749,15 @@ const ConfirmedPayments:React.FC=()=>{
   const [intros,setIntros]=useState<{id:string;supplier_company:string;subscription_type:string}[]>([]);const [message,setMessage]=useState('');const [busy,setBusy]=useState(false);
   useEffect(()=>{void (async()=>{const {data,error}=await supabase.from('affiliate_introductions').select('id,supplier_company,subscription_type').eq('status','signed');setIntros(data??[]);if(error)setMessage(error.message);})();},[]);
   const submit=async(e:React.FormEvent<HTMLFormElement>)=>{e.preventDefault();const form=e.currentTarget;const d=new FormData(form);setBusy(true);const {error}=await supabase.rpc('record_confirmed_affiliate_payment',{p_id:d.get('intro'),p_reference:d.get('receipt'),p_net:Number(d.get('amount')),p_paid_at:new Date(String(d.get('paid'))+'T00:00:00Z').toISOString()});setMessage(error?error.message:'Payment recorded. Commission pending review.');if(!error)form.reset();setBusy(false);};
-  return <form onSubmit={submit} className="max-w-xl space-y-4 text-gray-200"><h2 className="text-xl font-bold">Record a verified supplier payment</h2><p>Use the net GBP subscription amount actually received, excluding VAT, refunds and non-subscription fees. One record per unique supplier payment reference, flat 20%, 30-day hold. Monthly payout at £50 cleared unpaid earnings is the agreed rule, but settlement and partial refunds remain disabled pending implementation and approval.</p><label className="block">Signed introduction<select name="intro" required className={inputClass+' block w-full'}><option value="">Select</option>{intros.map(i=><option key={i.id} value={i.id}>{i.supplier_company} ({i.subscription_type})</option>)}</select></label><label className="block">Invoice / receipt reference<input name="receipt" required minLength={3} maxLength={120} className={inputClass+' block w-full'}/></label><label className="block">Net payment (£)<input name="amount" type="number" required min="0.01" step="0.01" className={inputClass+' block w-full'}/></label><label className="block">Received date<input name="paid" type="date" required max={new Date().toISOString().slice(0,10)} className={inputClass+' block w-full'}/></label><label className="block"><input type="checkbox" required/> I verified the received payment and supplier eligibility.</label><button disabled={busy} className="bg-cyan-600 rounded px-4 py-2">Record payment</button><p role="status">{message}</p></form>;
+  return <form onSubmit={submit} className="max-w-xl space-y-4 text-gray-200"><h2 className="text-xl font-bold">Record a verified supplier payment</h2><p>Use the net GBP subscription amount actually received, excluding VAT, refunds and non-subscription fees. One record per unique supplier payment reference, flat 20%, 30-day hold. Monthly payout at £50 cleared unpaid earnings is the agreed rule, but record verified refunds and prepare monthly batches in the settlement tab. Actual payout remains disabled pending payment integration and approval.</p><label className="block">Signed introduction<select name="intro" required className={inputClass+' block w-full'}><option value="">Select</option>{intros.map(i=><option key={i.id} value={i.id}>{i.supplier_company} ({i.subscription_type})</option>)}</select></label><label className="block">Invoice / receipt reference<input name="receipt" required minLength={3} maxLength={120} className={inputClass+' block w-full'}/></label><label className="block">Net payment (£)<input name="amount" type="number" required min="0.01" step="0.01" className={inputClass+' block w-full'}/></label><label className="block">Received date<input name="paid" type="date" required max={new Date().toISOString().slice(0,10)} className={inputClass+' block w-full'}/></label><label className="block"><input type="checkbox" required/> I verified the received payment and supplier eligibility.</label><button disabled={busy} className="bg-cyan-600 rounded px-4 py-2">Record payment</button><p role="status">{message}</p></form>;
 };
 /* ─── Main Page ──────────────────────────────────────────────────────── */
-type TabId = 'beta' | 'payments' | 'applications' | 'introductions' | 'commissions' | 'affiliates';
+type TabId = 'settlement' | 'beta' | 'payments' | 'applications' | 'introductions' | 'commissions' | 'affiliates';
 
 const TABS: { id: TabId; label: string }[] = [
   { id: 'beta', label: 'Founding beta' },
   { id: 'payments', label: 'Record payments' },
+  { id: 'settlement', label: 'Refunds & payout preparation' },
   { id: 'applications', label: 'Applications' },
   { id: 'introductions', label: 'Introductions' },
   { id: 'commissions', label: 'Commissions' },
@@ -791,6 +793,7 @@ const AffiliateAdminPage: React.FC = () => {
         {/* Content */}
         {activeTab === 'beta' && <BetaAdmin />}
         {activeTab === 'payments' && <ConfirmedPayments />}
+        {activeTab === 'settlement' && <AffiliateSettlementAdmin />}
         {activeTab === 'applications' && <ApplicationsTab />}
         {activeTab === 'introductions' && <IntroductionsTab />}
         {activeTab === 'commissions' && <CommissionsTab />}
