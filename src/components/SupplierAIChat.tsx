@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Content, LiveServerMessage, Modality, Blob } from '@google/genai';
-import { IS_TRAVELIQ_STAGING } from '../config';
+import { LIVE_AI_ENABLED } from '../config';
 import { fictionalPreviewAnswer,speakLocalPreview } from '../lib/safePreviewDemo';
 import { Supplier } from '../types.ts';
 import { LiveAvatar } from './LiveAvatar.tsx';
@@ -116,7 +116,7 @@ const SupplierAIChat: React.FC<{ supplier: Supplier }> = ({ supplier }) => {
 ---\n${supplier.knowledgeBaseText}\n---`;
       }
 
-      const welcomeText = `Hi! I'm the AI Sales Support assistant for ${supplier.name}. How can I help you today?`;
+      const welcomeText = LIVE_AI_ENABLED ? `Hi! I'm the AI Sales Support assistant for ${supplier.name}. How can I help you today?` : `Offline fictional demo for ${supplier.name}. Try asking a sample question; live AI and microphone streaming are disabled.`;
 
       systemInstructionRef.current = instruction;
 
@@ -161,7 +161,7 @@ const SupplierAIChat: React.FC<{ supplier: Supplier }> = ({ supplier }) => {
     
     const handleSendTextMessage = useCallback(async () => {
         if (!inputValue.trim() || isLoading) return;
-        if(IS_TRAVELIQ_STAGING){setDisplayConversation(prev=>[...prev,{role:'user',text:inputValue},{role:'model',text:fictionalPreviewAnswer(inputValue,supplier.knowledgeBaseText||'')}]);setInputValue('');return;}
+        if(!LIVE_AI_ENABLED){setDisplayConversation(prev=>[...prev,{role:'user',text:inputValue},{role:'model',text:fictionalPreviewAnswer(inputValue,supplier.knowledgeBaseText||'')}]);setInputValue('');return;}
         if(!ai)return;
 
         const userMessage: DisplayMessage = { role: 'user', text: inputValue };
@@ -216,7 +216,7 @@ const SupplierAIChat: React.FC<{ supplier: Supplier }> = ({ supplier }) => {
     }, [inputValue, isLoading, conversation, ai]);
 
     const handlePlayTTS = async (text: string, index: number) => {
-        if(IS_TRAVELIQ_STAGING){speakLocalPreview(text);return;}
+        if(!LIVE_AI_ENABLED){speakLocalPreview(text);return;}
         if (playingMessageIndex === index) {
             ttsCurrentAudioSourceRef.current?.stop();
             if (ttsHtmlAudioRef.current) {
@@ -298,7 +298,7 @@ const SupplierAIChat: React.FC<{ supplier: Supplier }> = ({ supplier }) => {
 
 
     const startLiveSession = useCallback(async () => {
-        if(IS_TRAVELIQ_STAGING){setMode('text');setDisplayConversation(prev=>[...prev,{role:'model',text:'Review simulation: microphone is disabled. Type a question and use local audio playback if available.'}]);return;}
+        if(!LIVE_AI_ENABLED){setMode('text');setDisplayConversation(prev=>[...prev,{role:'model',text:'Review simulation: microphone is disabled. Type a question and use local audio playback if available.'}]);return;}
         if (liveStatus !== 'idle' || !ai) return;
         setLiveStatus('connecting');
         setTranscript([]);

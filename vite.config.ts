@@ -73,6 +73,6 @@ export default defineConfig(({ mode }) => {
         staging ? (validStagingUrl ? stagingUrl : '') : PRODUCTION_GOOGLE_SCRIPT_URL,
       ),
     },
-    plugins: [react(), geminiDevProxy(staging ? '' : (env.GOOGLE_API_KEY ?? ''))],
+    plugins: [react(), geminiDevProxy('')],
   }
 })

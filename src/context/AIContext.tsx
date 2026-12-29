@@ -1,4 +1,5 @@
 import React, { createContext, useState, useContext, ReactNode, useEffect, useRef } from 'react';
+import { LIVE_AI_ENABLED } from '../config';
 import { GoogleGenAI } from '@google/genai';
 
 interface AIContextType {
@@ -20,6 +21,7 @@ export const AIProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
     initialized.current = true;
 
     const initAI = () => {
+      if(!LIVE_AI_ENABLED){setAi(null);setIsLoading(false);return;}
       try {
         // The Google AI key is NOT shipped to the browser. Instead we point the
         // SDK at our own same-origin reverse proxy (functions/api/gemini), which

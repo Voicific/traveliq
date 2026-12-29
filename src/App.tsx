@@ -1,3 +1,4 @@
+import { supabase } from './lib/supabase';
 import { IS_TRAVELIQ_STAGING, STAGING_FORMS_AVAILABLE } from './config';
 import React from 'react';
 import { BrowserRouter, Route, Routes, Navigate, useLocation } from 'react-router-dom';
@@ -82,9 +83,15 @@ const FloatingVeeWidget: React.FC = () => {
   );
 };
 
-const ProgrammeReviewGate: React.FC<{children:React.ReactNode}> = ({children}) => {
-  const enabled=IS_TRAVELIQ_STAGING && import.meta.env.VITE_TRAVELIQ_STAGING_PROGRAMME_TEST==='true';
-  return enabled ? <>{children}</> : <section className="max-w-3xl mx-auto px-6 py-16"><h1 className="text-3xl font-bold">Programme not yet open</h1><p className="mt-4">TravelIQ is reviewing beta and affiliate terms and completing security tests. Applications and supplier referrals are not open yet.</p></section>;
+const ProgrammeReviewGate: React.FC<{programme:'beta'|'affiliate';children:React.ReactNode}> = ({programme,children}) => {
+  const buildAllowed=IS_TRAVELIQ_STAGING ? import.meta.env.VITE_TRAVELIQ_STAGING_PROGRAMME_TEST==='true' : import.meta.env.VITE_TRAVELIQ_PROGRAMME_ENABLED==='true';
+  const [open,setOpen]=React.useState(false);
+  React.useEffect(()=>{
+    setOpen(false);let active=true;
+    if(buildAllowed)void supabase.rpc('programme_open_flags').then(({data,error})=>{if(active)setOpen(!error && data?.[programme]===true);});
+    return ()=>{active=false;};
+  },[programme,buildAllowed]);
+  return buildAllowed&&open ? <>{children}</> : <section className="max-w-3xl mx-auto px-6 py-16"><h1 className="text-3xl font-bold">Programme not yet open</h1><p className="mt-4">TravelIQ is reviewing beta and affiliate terms and completing security tests. Applications and supplier referrals are not open yet.</p></section>;
 };
 const AppContent: React.FC = () => {
   const { isContactModalOpen, contactPurpose, closeContactModal, isVeeChatOpen, closeVeeChat } = useUI();
@@ -134,12 +141,12 @@ const AppContent: React.FC = () => {
               <Route path="/about" element={<AboutUsPage />} />
               <Route path="/blog" element={<BlogPage />} />
               <Route path="/blog/:id" element={<BlogPostPage />} />
-              <Route path="/beta" element={<ProgrammeReviewGate><FoundingBetaPage /></ProgrammeReviewGate>} />
-              <Route path="/ref/:code" element={<ProgrammeReviewGate><ReferralPage /></ProgrammeReviewGate>} />
+              <Route path="/beta" element={<ProgrammeReviewGate programme="beta"><FoundingBetaPage /></ProgrammeReviewGate>} />
+              <Route path="/ref/:code" element={<ProgrammeReviewGate programme="affiliate"><ReferralPage /></ProgrammeReviewGate>} />
               <Route path="/programme-terms" element={<ProgrammeTermsPage />} />
-              <Route path="/affiliate-program" element={<ProgrammeReviewGate><AffiliateProgramPage /></ProgrammeReviewGate>} />
-              <Route path="/affiliate-hub/login" element={<ProgrammeReviewGate><AffiliateHubLoginPage /></ProgrammeReviewGate>} />
-              <Route path="/affiliate-hub" element={<ProgrammeReviewGate><AffiliateHubPage /></ProgrammeReviewGate>} />
+              <Route path="/affiliate-program" element={<ProgrammeReviewGate programme="affiliate"><AffiliateProgramPage /></ProgrammeReviewGate>} />
+              <Route path="/affiliate-hub/login" element={<ProgrammeReviewGate programme="affiliate"><AffiliateHubLoginPage /></ProgrammeReviewGate>} />
+              <Route path="/affiliate-hub" element={<ProgrammeReviewGate programme="affiliate"><AffiliateHubPage /></ProgrammeReviewGate>} />
               <Route path="/supplier-portal/register" element={<SupplierRegisterPage />} />
               <Route path="/supplier-portal/login" element={<SupplierLoginPage />} />
               <Route path="/supplier-portal/dashboard" element={<SupplierDashboardPage />} />

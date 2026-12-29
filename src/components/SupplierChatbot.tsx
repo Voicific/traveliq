@@ -4,7 +4,7 @@ import { useVeeChat } from '../context/VeeChatContext.tsx';
 import { useAI } from '../context/AIContext.tsx';
 import { useLeads } from '../context/LeadContext.tsx';
 import { veePreviewAnswer,speakLocalPreview } from '../lib/safePreviewDemo';
-import { GOOGLE_SCRIPT_URL,IS_TRAVELIQ_STAGING } from '../config.ts';
+import { GOOGLE_SCRIPT_URL,LIVE_AI_ENABLED } from '../config.ts';
 import { Link } from 'react-router-dom';
 import { elevenLabsService } from '../services/elevenLabsVoiceService.ts';
 import { SEED_SUPPLIERS, VEE_ELEVENLABS_AGENT_ID, VEE_ELEVENLABS_VOICE_ID } from '../constants.ts';
@@ -295,6 +295,7 @@ const SupplierChatbot: React.FC<SupplierChatbotProps> = ({ isOpen, onClose, avat
     const startTextChat = () => {
         setMode('text');
         
+        if(!LIVE_AI_ENABLED){setConversation([{sender:'ai',text:'Vee is in offline demo mode. Live AI, microphone streaming and chat lead capture are not enabled. Try a typed sample question.'}]);return;}
         // Check if AI service is available
         if (!ai) {
             const errorMessage = { 
@@ -311,7 +312,7 @@ const SupplierChatbot: React.FC<SupplierChatbotProps> = ({ isOpen, onClose, avat
 
     const handleSendTextMessage = useCallback(async (text: string) => {
         if (!text.trim() || isLoading) return;
-        if(IS_TRAVELIQ_STAGING){
+        if(!LIVE_AI_ENABLED){
             setConversation(prev=>[...prev,{sender:'user',text},{sender:'ai',text:veePreviewAnswer(text)}]);
             setInputValue('');return;
         }
@@ -619,7 +620,7 @@ Your opening message already asked whether they're a travel agent or a supplier.
     }, [conversation, isLoading, addMessage, submitVeeLead, ai]);
     
     const handlePlayTTS = async (text: string, index: number) => {
-        if(IS_TRAVELIQ_STAGING){speakLocalPreview(text);return;}
+        if(!LIVE_AI_ENABLED){speakLocalPreview(text);return;}
         // Clicking the same message again stops playback
         if (playingMessageIndex === index) {
             setPlayingMessageIndex(null);
@@ -701,7 +702,7 @@ Your opening message already asked whether they're a travel agent or a supplier.
     };
 
     const startLiveSession = useCallback(async () => {
-        if(IS_TRAVELIQ_STAGING){setMode('text');setConversation([{sender:'ai',text:'Review simulation: voice recording is disabled. Type a question and use local audio playback if available.'}]);return;}
+        if(!LIVE_AI_ENABLED){setMode('text');setConversation([{sender:'ai',text:'Offline demonstration: live voice recording is disabled. Type a question and use local audio playback if available.'}]);return;}
         setMode('live');
         setLiveStatus('connecting');
         setMicrophoneUnavailable(false);

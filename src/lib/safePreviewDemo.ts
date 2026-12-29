@@ -2,16 +2,16 @@
 // supplier data is requested by review builds.
 export function veePreviewAnswer(text:string):string{
  const q=text.toLowerCase();
- if(/(book|demo|contact|email|request|supplier.*join)/.test(q)) return 'Review simulation: you can inspect the supplier demo and beta pages. This preview cannot accept real enquiries or send email.';
+ if(/(book|demo|contact|email|request|supplier.*join)/.test(q)) return 'Offline demonstration: you can inspect the supplier demo and beta pages. This demo chat cannot accept real enquiries or send email.';
  if(/(agent|free|browse|directory)/.test(q)) return 'Travel agents can browse fictional supplier demos for free. Open the supplier directory to try an example.';
- return 'Review simulation: TravelIQ helps agents find supplier-approved trade answers. Real supplier AI and enquiry delivery are not enabled in this review.';
+ return 'Offline demonstration: TravelIQ helps agents find supplier-approved trade answers. Live supplier AI and chat enquiry delivery are not enabled.';
 }
 export function fictionalPreviewAnswer(text:string,knowledge:string):string{
  const q=text.toLowerCase();
  const groups=['baggage','commission','cabin','fare','route','group','transfer','cancellation','check-in'];
  const match=groups.find(k=>q.includes(k));
  if(match){ const line=knowledge.split('\n').find(l=>l.length>30&&l.toLowerCase().includes(match));if(line)return 'Fictional demo excerpt: '+line.slice(0,400);}
- return 'Fictional review simulation: I do not have an approved answer to that specific question. Please check the supplier’s official trade information.';
+ return 'Fictional offline demonstration: I do not have an approved answer to that specific question. Please check the supplier’s official trade information.';
 }
 export function speakLocalPreview(text:string):boolean{
  if(typeof speechSynthesis==='undefined')return false;
