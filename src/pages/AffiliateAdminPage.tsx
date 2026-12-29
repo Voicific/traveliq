@@ -536,7 +536,6 @@ const CommissionsTab: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('pending');
   const [updating, setUpdating] = useState<string | null>(null);
-  const [payRef, setPayRef] = useState('');
   const [paymentError,setPaymentError]=useState('');
 
   const load = useCallback(async () => {
@@ -558,19 +557,6 @@ const CommissionsTab: React.FC = () => {
   }, [statusFilter]);
 
   useEffect(() => { load(); }, [load]);
-
-  const markPaid = async (commId: string) => {
-    setUpdating(commId);
-    const {error} = await supabase.from('affiliate_commissions').update({
-      status: 'paid',
-      paid_at: new Date().toISOString(),
-      payment_reference: payRef.trim() || null,
-    }).eq('id', commId);
-    setUpdating(null);
-    setPaymentError(error?.message??'');
-    if(!error)setPayRef('');
-    load();
-  };
 
   const approve = async (commId: string) => {
     setUpdating(commId);
@@ -667,17 +653,7 @@ const CommissionsTab: React.FC = () => {
                     </button>
                   )}
                   {row.status !== 'disputed' && <button className="text-xs text-amber-300" onClick={async()=>{const {error}=await supabase.from('affiliate_commissions').update({status:'disputed'}).eq('id',row.id);setPaymentError(error?.message??'');load();}}>Flag dispute/refund</button>}
-                  {row.status === 'approved' && (
-                    <div className="flex items-center gap-2">
-                      <input type="text" value={payRef} onChange={e => setPayRef(e.target.value)}
-                        placeholder="Payment ref" className={`${inputClass} w-32 text-xs`} />
-                      <button onClick={() => markPaid(row.id)} disabled={updating === row.id || !payRef.trim()}
-                        className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-green-500/20 text-green-300 border border-green-500/30 hover:bg-green-500/30 transition-colors disabled:opacity-50">
-                        <PoundSterling className="w-3.5 h-3.5 inline mr-1" strokeWidth={1.5} />
-                        Mark Paid
-                      </button>
-                    </div>
-                  )}
+                  {row.status === 'approved' && <span className="text-xs text-amber-200">Payout disabled pending monthly £50 threshold and refund reconciliation</span>}
                 </div>
               </div>
             </div>
@@ -772,7 +748,7 @@ const ConfirmedPayments:React.FC=()=>{
   const [intros,setIntros]=useState<{id:string;supplier_company:string;subscription_type:string}[]>([]);const [message,setMessage]=useState('');const [busy,setBusy]=useState(false);
   useEffect(()=>{void (async()=>{const {data,error}=await supabase.from('affiliate_introductions').select('id,supplier_company,subscription_type').eq('status','signed');setIntros(data??[]);if(error)setMessage(error.message);})();},[]);
   const submit=async(e:React.FormEvent<HTMLFormElement>)=>{e.preventDefault();const form=e.currentTarget;const d=new FormData(form);setBusy(true);const {error}=await supabase.rpc('record_confirmed_affiliate_payment',{p_id:d.get('intro'),p_reference:d.get('receipt'),p_net:Number(d.get('amount')),p_paid_at:new Date(String(d.get('paid'))+'T00:00:00Z').toISOString()});setMessage(error?error.message:'Payment recorded. Commission pending review.');if(!error)form.reset();setBusy(false);};
-  return <form onSubmit={submit} className="max-w-xl space-y-4 text-gray-200"><h2 className="text-xl font-bold">Record a verified supplier payment</h2><p>Use the net GBP subscription amount actually received, excluding VAT, refunds and non-subscription fees. One record per unique supplier payment reference. No payout is initiated.</p><label className="block">Signed introduction<select name="intro" required className={inputClass+' block w-full'}><option value="">Select</option>{intros.map(i=><option key={i.id} value={i.id}>{i.supplier_company} ({i.subscription_type})</option>)}</select></label><label className="block">Invoice / receipt reference<input name="receipt" required minLength={3} maxLength={120} className={inputClass+' block w-full'}/></label><label className="block">Net payment (£)<input name="amount" type="number" required min="0.01" step="0.01" className={inputClass+' block w-full'}/></label><label className="block">Received date<input name="paid" type="date" required max={new Date().toISOString().slice(0,10)} className={inputClass+' block w-full'}/></label><label className="block"><input type="checkbox" required/> I verified the received payment and supplier eligibility.</label><button disabled={busy} className="bg-cyan-600 rounded px-4 py-2">Record payment</button><p role="status">{message}</p></form>;
+  return <form onSubmit={submit} className="max-w-xl space-y-4 text-gray-200"><h2 className="text-xl font-bold">Record a verified supplier payment</h2><p>Use the net GBP subscription amount actually received, excluding VAT, refunds and non-subscription fees. One record per unique supplier payment reference, flat 20%, 30-day hold. Monthly payout at £50 cleared unpaid earnings is the agreed rule, but settlement and partial refunds remain disabled pending implementation and approval.</p><label className="block">Signed introduction<select name="intro" required className={inputClass+' block w-full'}><option value="">Select</option>{intros.map(i=><option key={i.id} value={i.id}>{i.supplier_company} ({i.subscription_type})</option>)}</select></label><label className="block">Invoice / receipt reference<input name="receipt" required minLength={3} maxLength={120} className={inputClass+' block w-full'}/></label><label className="block">Net payment (£)<input name="amount" type="number" required min="0.01" step="0.01" className={inputClass+' block w-full'}/></label><label className="block">Received date<input name="paid" type="date" required max={new Date().toISOString().slice(0,10)} className={inputClass+' block w-full'}/></label><label className="block"><input type="checkbox" required/> I verified the received payment and supplier eligibility.</label><button disabled={busy} className="bg-cyan-600 rounded px-4 py-2">Record payment</button><p role="status">{message}</p></form>;
 };
 /* ─── Main Page ──────────────────────────────────────────────────────── */
 type TabId = 'beta' | 'payments' | 'applications' | 'introductions' | 'commissions' | 'affiliates';

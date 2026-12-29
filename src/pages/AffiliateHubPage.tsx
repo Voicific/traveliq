@@ -387,7 +387,7 @@ const DashboardSection: React.FC<{affiliateId:string|null}> = ({affiliateId}) =>
       </Card>
 
       <Card><h3 className="text-lg font-bold text-white">Your commission: 20%</h3>
-      <p className="text-gray-300 mt-2">Eligible monthly and annual subscription payments received, subject to programme terms.</p>
+      <p className="text-gray-300 mt-2">Flat 20% of eligible net monthly and annual subscription receipts, excluding VAT and refunds. After a 30-day hold, planned payouts run monthly once cleared unpaid earnings reach £50. Smaller balances carry forward. Payout settlement is disabled in this review.</p>
       {earningsError&&<p role="alert">{earningsError}</p>}{stats&&<p className="mt-3">Pending £{stats.pending.toFixed(2)} · Approved £{stats.approved.toFixed(2)} · Paid £{stats.paid.toFixed(2)}</p>}
       <ul className="mt-4 space-y-2">{payments.map(p=><li key={p.id}>{p.period_label} · £{Number(p.commission_amount).toFixed(2)} · {p.status}</li>)}</ul></Card>
     </div>
@@ -865,13 +865,13 @@ const SupportSection: React.FC = () => (
     <Card>
       <h3 className="font-bold text-white mb-3">Contact the Affiliate Team</h3>
       <p className="text-sm text-gray-400 mb-4">
-        For commission queries, introduction status updates, or anything else — the TravelIQ affiliate team typically responds within one business day.
+        For commission queries, introduction status updates, or anything else — contact the TravelIQ team.
       </p>
       <a
-        href="mailto:hello@traveliq.biz"
+        href="mailto:hey@traveliq.biz"
         className="inline-flex items-center gap-2 text-sm font-semibold text-cyan-400 hover:text-cyan-300 transition-colors"
       >
-        <Mail className="w-4 h-4" strokeWidth={1.5} /> hello@traveliq.biz
+        <Mail className="w-4 h-4" strokeWidth={1.5} /> hey@traveliq.biz
       </a>
     </Card>
 
@@ -881,7 +881,7 @@ const SupportSection: React.FC = () => (
         {[
           {
             q: 'When do I get paid?',
-            a: 'Commission is reviewed after a 30-day hold on eligible received payments. Track status in your dashboard.',
+            a: 'Eligible payments are reviewed after a 30-day hold and refund review. Monthly payout is planned once cleared unpaid earnings reach £50. Smaller balances carry forward; payout remains disabled in this review.',
           },
           {
             q: 'How long does my attribution last?',
@@ -889,7 +889,7 @@ const SupportSection: React.FC = () => (
           },
           {
             q: 'What if a supplier I introduced already knows TravelIQ?',
-            a: 'Attribution is first-registered. If you register the introduction before TravelIQ has a record of approaching them, you own it. If they\'re already in our system, we\'ll let you know.',
+            a: 'Attribution is reviewed; first valid eligible introduction wins. Existing opportunities, duplicates and self-referrals are excluded.',
           },
           {
             q: 'Can I introduce multiple contacts at the same company?',
@@ -967,8 +967,8 @@ const AffiliateHubPage: React.FC = () => {
 
   const sections: Record<string, React.ReactNode> = {
     dashboard: <DashboardSection affiliateId={profile?.id??null} />,
-    training: <TrainingSection />,
-    marketing: <MarketingSection />,
+    training: <Card><h3 className="font-bold text-white">Training materials under review</h3><p>Draft scripts and product claims are withheld until live capabilities, programme terms and privacy disclosures are approved.</p></Card>,
+    marketing: <Card><h3 className="font-bold text-white">Marketing materials under review</h3><p>Do not promote the review build or share draft materials. Launch-ready collateral will be reviewed separately.</p></Card>,
     links: <LinksSection affiliateId={profile?.id ?? null} trackingCode={profile?.tracking_code ?? null} />,
     community: <CommunitySection />,
     support: <SupportSection />,
@@ -991,9 +991,9 @@ const AffiliateHubPage: React.FC = () => {
           <AffiliateIcon className="w-12 h-12 mx-auto mb-4 text-gray-600" />
           <h2 className="text-xl font-bold text-white mb-2">Hub access pending</h2>
           <p className="text-gray-400 text-sm mb-4">
-            Your affiliate profile hasn't been activated yet. If you've been accepted into the programme, please allow up to one business day or contact us.
+            Your affiliate profile hasn't been activated yet. If you've been accepted into the programme, contact the TravelIQ team for help.
           </p>
-          <a href="mailto:hello@traveliq.biz" className="text-cyan-400 text-sm hover:underline">hello@traveliq.biz</a>
+          <a href="mailto:hey@traveliq.biz" className="text-cyan-400 text-sm hover:underline">hey@traveliq.biz</a>
         </div>
       </div>
     );

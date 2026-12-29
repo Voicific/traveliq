@@ -129,19 +129,19 @@ const FAQS = [
   },
   {
     q: 'What does TravelIQ actually do for the suppliers I introduce?',
-    a: "TravelIQ gives each supplier a dedicated AI Sales Assistant — a voice and chat agent that UK and European travel agents can interact with 24/7. Agents get instant answers on products, pricing, commissions, and policies in their own language. The supplier receives named leads (agent name, email, agency, question asked) and never misses an enquiry due to out-of-office or time zones.",
+    a: "TravelIQ is developing dedicated supplier support for the UK and European travel trade. The current review uses fictional offline demonstrations only. Live supplier AI, voice, and named lead delivery need separate verification before launch.",
   },
   {
     q: 'Why would a travel agent use TravelIQ?',
-    a: "Travel agents often need quick answers about supplier products — fare rules, group rates, commission structures, visa requirements — and getting those answers currently means waiting on hold, sending emails, or hoping an account manager responds. TravelIQ gives agents an instant, knowledgeable resource available any time of day, in multiple languages. Agents love it because it saves them hours every week.",
+    a: "Travel agents often need quick answers about supplier products — fare rules, group rates, commission structures, visa requirements — and getting those answers currently means waiting on hold, sending emails, or hoping an account manager responds. TravelIQ aims to reduce that waiting time; the founding beta will test how useful the experience is.",
   },
   {
     q: 'Do I need to be a sales professional to be an affiliate?',
-    a: "Not at all. Your value is your trusted relationships in the travel industry. You make the introduction; the TravelIQ team handles every step of the sales process from demo to contract. Many of our best affiliates are consultants, former account managers, or agency principals who simply recommend TravelIQ to people they already know and trust.",
+    a: "Not at all. Your value is your trusted relationships in the travel industry. You make the introduction; the TravelIQ team handles every step of the sales process from demo to contract. Relevant industry contacts may be helpful; all introductions must be authorized and eligible.",
   },
   {
     q: 'When and how do I get paid?',
-    a: "Commission is paid after a 30-day verification hold on eligible payments, subject to refund review and programme terms. Track your status in the Affiliate Hub.",
+    a: "Eligible net payments have a 30-day hold and refund review. Planned payout runs monthly once cleared unpaid earnings reach £50, with smaller balances carried forward. Settlement is disabled during review. Track your status in the Affiliate Hub.",
   },
   {
     q: 'How long is the attribution window?',
@@ -265,7 +265,7 @@ const AffiliateProgramPage: React.FC = () => {
             <span className="bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent">the future of the travel trade</span>
           </h1>
           <p className="mt-6 max-w-3xl mx-auto text-lg sm:text-xl text-white/70 leading-relaxed font-light">
-            TravelIQ gives travel suppliers a 24/7 AI Sales Assistant that engages UK and European travel agents. You don't need to be based in the UK — if you know suppliers anywhere in the world who want to reach European agents, your referral earns commission.
+            TravelIQ is developing AI supplier support for UK and European travel agents. Eligible introductions may earn recurring commission once the programme and supplier service are approved for launch. Current review is not a live supplier service.
           </p>
           <button
             onClick={() => document.getElementById('apply')?.scrollIntoView({ behavior: 'smooth' })}
@@ -276,9 +276,9 @@ const AffiliateProgramPage: React.FC = () => {
           <div className="mt-16 flex flex-wrap justify-center gap-8 sm:gap-16">
             {[
               { num: '20%', label: 'Recurring commission' },
-              { num: '£15k', label: 'Revenue to reach top tier' },
+              { num: '£50', label: 'Planned payout minimum' },
               { num: 'Recurring', label: 'Commission structure' },
-              { num: '30 days', label: 'Payment terms' },
+              { num: '30 days', label: 'Verification hold' },
             ].map(s => (
               <div key={s.label} className="text-center">
                 <div className="text-3xl sm:text-4xl font-extrabold font-heading text-white">{s.num}</div>
@@ -319,7 +319,7 @@ const AffiliateProgramPage: React.FC = () => {
           <p className="text-xs font-semibold tracking-widest text-cyan-400 uppercase mb-3">Commission structure</p>
           <h2 className="text-3xl font-extrabold font-heading text-white mb-4">20% from your first eligible payment</h2>
           <p className="text-gray-300 max-w-2xl mb-12 font-light leading-relaxed">
-            Earn 20% of eligible net monthly or annual supplier subscription payments, subject to terms.
+            Earn a flat 20% of eligible monthly or annual supplier subscription payments actually received, excluding VAT and refunds, while the supplier and affiliate remain eligible. No self-referrals or duplicate claims.
           </p>
           <div className="grid gap-5 max-w-lg">
             {TIERS.map(tier => (
@@ -355,7 +355,7 @@ const AffiliateProgramPage: React.FC = () => {
                 <p className="text-xs font-semibold tracking-widest text-cyan-400 uppercase mb-3">How your income grows</p>
                 <h2 className="text-3xl font-extrabold font-heading text-white mb-4">One introduction.<br/>Recurring income.</h2>
                 <p className="text-gray-400 font-light leading-relaxed mb-8">
-                  Suppliers may pay monthly or annually. Commission is based on eligible subscription payments received, not introductions or signed contracts.
+                  Suppliers may pay monthly or annually. Commission is based on eligible net subscription payments received, not introductions or signed contracts. Monthly payout at a £50 cleared minimum is the agreed rule; settlement remains disabled in this review.
                 </p>
                 <div className="space-y-5">
                   {INCOME_FEATURES.map(item => (
@@ -468,7 +468,7 @@ const AffiliateProgramPage: React.FC = () => {
               </FeatureIcon>
               <h3 className="text-xl font-bold font-heading text-white mb-3">What TravelIQ does for travel agents</h3>
               <p className="text-gray-300 text-sm leading-relaxed mb-4">
-                When you introduce a supplier to TravelIQ, their profile goes live in a directory used by UK and European travel agents. Each supplier gets a dedicated AI Sales Assistant that agents can chat and speak with — getting instant answers on fares, policies, products, and commissions, 24/7, in any language.
+                An introduction is reviewed for eligibility and supplier fit. Live supplier support, voice and lead capture are not available in this review; do not promise features or onboarding dates.
               </p>
               <div className="space-y-3">
                 {[
