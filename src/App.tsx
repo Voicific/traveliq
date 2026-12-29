@@ -29,6 +29,9 @@ import BlogPostPage from './pages/BlogPostPage.tsx';
 import AffiliateProgramPage from './pages/AffiliateProgramPage.tsx';
 import AffiliateHubLoginPage from './pages/AffiliateHubLoginPage.tsx';
 import AffiliateHubPage from './pages/AffiliateHubPage.tsx';
+import FoundingBetaPage from './pages/FoundingBetaPage.tsx';
+import ReferralPage from './pages/ReferralPage.tsx';
+import ProgrammeTermsPage from './pages/ProgrammeTermsPage.tsx';
 import AffiliateAdminPage from './pages/AffiliateAdminPage.tsx';
 import SupplierRegisterPage from './pages/SupplierRegisterPage.tsx';
 import SupplierLoginPage from './pages/SupplierLoginPage.tsx';
@@ -105,6 +108,7 @@ const AppContent: React.FC = () => {
         <ScrollToTop />
         <div className="flex flex-col min-h-screen text-brand-light">
           <Header />
+          {IS_TRAVELIQ_STAGING && <aside role="note" className="bg-slate-900 px-4 py-2 text-center text-sm text-white">Review only. Use dummy test details. Programme submissions require an isolated test database; no real supplier knowledge base.</aside>}
           <main className="flex-grow">
             <Routes>
               <Route path="/" element={<>
@@ -126,6 +130,9 @@ const AppContent: React.FC = () => {
               <Route path="/about" element={<AboutUsPage />} />
               <Route path="/blog" element={<BlogPage />} />
               <Route path="/blog/:id" element={<BlogPostPage />} />
+              <Route path="/beta" element={<FoundingBetaPage />} />
+              <Route path="/ref/:code" element={<ReferralPage />} />
+              <Route path="/programme-terms" element={<ProgrammeTermsPage />} />
               <Route path="/affiliate-program" element={<AffiliateProgramPage />} />
               <Route path="/affiliate-hub/login" element={<AffiliateHubLoginPage />} />
               <Route path="/affiliate-hub" element={<AffiliateHubPage />} />

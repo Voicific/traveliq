@@ -104,7 +104,7 @@ const HeroSection: React.FC = () => {
                 <span className="text-cyan-400" aria-hidden="true">
                   ●
                 </span>{' '}
-                Live in 48 hours · Built for the UK & European trade · GDPR compliant · No
+                Built for the UK & European trade · Beta testing · No
                 software to install
               </p>
             </Reveal>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { BetaAdmin } from './FoundingBetaPage.tsx';
 import { supabase } from '../lib/supabase.ts';
 import {
   CheckCircle2,
@@ -100,10 +101,8 @@ const fmtDate = (s: string | null | undefined) => {
   return new Date(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
-const generateTrackingCode = (firstName: string, lastName: string) => {
-  const base = `${firstName.slice(0, 4).toUpperCase()}-TIQ`;
-  const rand = Math.floor(Math.random() * 900 + 100);
-  return `${base}${rand}`;
+const generateTrackingCode = (_firstName: string, _lastName: string) => {
+  return 'TIQ-'+crypto.randomUUID().replace(/-/g,'').slice(0,16).toUpperCase();
 };
 
 const PIPELINE_STATUSES = [
@@ -140,7 +139,7 @@ const inputClass = 'px-3 py-2 text-sm text-white bg-[#0a1628]/80 border border-c
 const ApplicationsTab: React.FC = () => {
   const [apps, setApps] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<'all' | 'pending' | 'accepted' | 'rejected'>('pending');
+  const [filter, setFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('pending');
   const [expanded, setExpanded] = useState<string | null>(null);
   const [accepting, setAccepting] = useState<string | null>(null);
   const [trackingCode, setTrackingCode] = useState('');
@@ -166,7 +165,7 @@ const ApplicationsTab: React.FC = () => {
     const { error } = await supabase.rpc('accept_affiliate_application', {
       p_application_id: app.id,
       p_tracking_code: code,
-      p_notes: acceptNotes.trim() || null,
+      p_notes: null,
     });
     if (error) {
       setActionMessage({ id: app.id, msg: error.message, ok: false });
@@ -196,7 +195,7 @@ const ApplicationsTab: React.FC = () => {
     <div>
       {/* Filter bar */}
       <div className="flex items-center gap-2 mb-6 flex-wrap">
-        {(['pending', 'accepted', 'rejected', 'all'] as const).map(f => (
+        {(['pending', 'approved', 'rejected', 'all'] as const).map(f => (
           <button key={f} onClick={() => setFilter(f)}
             className={`px-4 py-1.5 rounded-full text-sm font-semibold transition-colors ${
               filter === f ? 'bg-cyan-400/20 text-cyan-300 border border-cyan-400/30' : 'text-gray-400 hover:text-white border border-transparent'
@@ -224,7 +223,7 @@ const ApplicationsTab: React.FC = () => {
                     <span className="font-semibold text-white">{app.first_name} {app.last_name}</span>
                     <Badge className={
                       app.status === 'pending' ? 'bg-amber-900/40 text-amber-300' :
-                      app.status === 'accepted' ? 'bg-green-900/40 text-green-300' :
+                      app.status === 'approved' ? 'bg-green-900/40 text-green-300' :
                       'bg-red-900/40 text-red-300'
                     }>{app.status}</Badge>
                   </div>
@@ -290,16 +289,10 @@ const ApplicationsTab: React.FC = () => {
                             <label className="text-xs text-gray-400">Tracking code <span className="text-gray-600">(auto-generated if blank)</span></label>
                             <input type="text" value={trackingCode}
                               onChange={e => setTrackingCode(e.target.value.toUpperCase())}
-                              placeholder={generateTrackingCode(app.first_name, app.last_name)}
+                              placeholder="Auto-generated code"
                               className={`${inputClass} w-full mt-1`} />
                           </div>
-                          <div>
-                            <label className="text-xs text-gray-400">Internal notes (optional)</label>
-                            <textarea rows={2} value={acceptNotes}
-                              onChange={e => setAcceptNotes(e.target.value)}
-                              className={`${inputClass} w-full mt-1`}
-                              placeholder="e.g. Strong cruise industry background — fast-track to Growth tier" />
-                          </div>
+
                           <div className="flex gap-3">
                             <button onClick={() => handleAccept(app)}
                               className="flex items-center gap-2 px-4 py-2 text-sm font-semibold bg-green-500/20 text-green-300 border border-green-500/30 rounded-lg hover:bg-green-500/30 transition-colors">
@@ -359,7 +352,7 @@ const IntroductionsTab: React.FC = () => {
         ? `${r.affiliate_profiles.first_name} ${r.affiliate_profiles.last_name}` : '—',
       affiliate_email: r.affiliate_profiles?.email ?? '—',
       affiliate_tier: r.affiliate_profiles?.tier ?? '—',
-      commission_rate: r.affiliate_profiles?.commission_rate ?? 10,
+      commission_rate: r.affiliate_profiles?.commission_rate ?? 20,
     }));
 
     setIntros(statusFilter === 'all' ? rows : rows.filter(r => r.status === statusFilter));
@@ -374,7 +367,7 @@ const IntroductionsTab: React.FC = () => {
       status: editData.status ?? intro.status,
       subscription_type: editData.subscription_type ?? intro.subscription_type,
       subscription_value: editData.subscription_value ?? intro.subscription_value,
-      admin_notes: editData.admin_notes ?? intro.admin_notes,
+      admin_notes: null,
     };
     if (update.status === 'signed' && !intro.signed_at) {
       update.signed_at = new Date().toISOString();
@@ -389,19 +382,7 @@ const IntroductionsTab: React.FC = () => {
     if (error) {
       setMessage({ id: intro.id, msg: error.message, ok: false });
     } else {
-      // If signing, auto-create commission record
-      if (update.status === 'signed' && update.subscription_value && update.subscription_type) {
-        const periodLabel = update.subscription_type === 'annual'
-          ? `Annual ${new Date().getFullYear()}`
-          : `${new Date().toLocaleString('en-GB', { month: 'long', year: 'numeric' })}`;
-        await supabase.rpc('record_affiliate_commission', {
-          p_introduction_id: intro.id,
-          p_period_label: periodLabel,
-          p_sub_type: update.subscription_type,
-          p_sub_value: update.subscription_value,
-          p_due_date: null,
-        });
-      }
+      // Signing is not a payment. Use the confirmed payment form below.
       setMessage({ id: intro.id, msg: 'Saved.', ok: true });
       setEditing(null);
       setEditData({});
@@ -430,7 +411,7 @@ const IntroductionsTab: React.FC = () => {
       <div className="mb-5 flex items-start gap-3 bg-cyan-400/5 border border-cyan-400/20 rounded-lg p-4">
         <Star className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" strokeWidth={1.5} />
         <p className="text-xs text-cyan-200">
-          <strong>Encourage annual commitments</strong> — when updating a signed introduction, set the subscription type to <strong>Annual</strong> wherever possible. Annual subscriptions give the supplier a better price per month and you earn the full-year commission upfront. Mark monthly subscriptions only when the supplier has explicitly refused annual terms.
+          <strong>Record actual billing terms.</strong> Both monthly and annual subscriptions qualify when eligible payments are received.
         </p>
       </div>
 
@@ -509,7 +490,7 @@ const IntroductionsTab: React.FC = () => {
                         </select>
                       </div>
                       <div>
-                        <label className="text-xs text-gray-400 mb-1 block">Annual Value (£)</label>
+                        <label className="text-xs text-gray-400 mb-1 block">Contract value (£ per billing period)</label>
                         <input type="number" min="0" step="0.01"
                           value={editData.subscription_value ?? ''}
                           onChange={e => setEditData(p => ({ ...p, subscription_value: parseFloat(e.target.value) || null }))}
@@ -517,23 +498,17 @@ const IntroductionsTab: React.FC = () => {
                           className={`${inputClass} w-full`} />
                         {editData.subscription_value && intro.commission_rate && (
                           <p className="text-xs text-cyan-400 mt-1">
-                            Commission: {fmt((editData.subscription_value as number) * intro.commission_rate / 100)}
+                            Illustrative commission if paid: {fmt((editData.subscription_value as number) * intro.commission_rate / 100)}
                           </p>
                         )}
                       </div>
                     </div>
-                    <div>
-                      <label className="text-xs text-gray-400 mb-1 block">Admin Notes</label>
-                      <textarea rows={2} value={editData.admin_notes ?? ''}
-                        onChange={e => setEditData(p => ({ ...p, admin_notes: e.target.value }))}
-                        placeholder="Internal notes — not visible to affiliate"
-                        className={`${inputClass} w-full`} />
-                    </div>
+
                     {(editData.status === 'signed') && (
                       <div className="flex items-start gap-2 bg-green-900/20 border border-green-500/20 rounded-lg p-3">
                         <AlertCircle className="w-4 h-4 text-green-400 shrink-0 mt-0.5" strokeWidth={1.5} />
                         <p className="text-xs text-green-300">
-                          Marking as <strong>Signed</strong> will automatically create a commission record for this affiliate. Make sure the annual value and subscription type are correct before saving.
+                          Marking as <strong>Signed</strong> does not create commission. Record each verified payment separately.
                         </p>
                       </div>
                     )}
@@ -562,6 +537,7 @@ const CommissionsTab: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState('pending');
   const [updating, setUpdating] = useState<string | null>(null);
   const [payRef, setPayRef] = useState('');
+  const [paymentError,setPaymentError]=useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -585,19 +561,21 @@ const CommissionsTab: React.FC = () => {
 
   const markPaid = async (commId: string) => {
     setUpdating(commId);
-    await supabase.from('affiliate_commissions').update({
+    const {error} = await supabase.from('affiliate_commissions').update({
       status: 'paid',
       paid_at: new Date().toISOString(),
       payment_reference: payRef.trim() || null,
     }).eq('id', commId);
     setUpdating(null);
-    setPayRef('');
+    setPaymentError(error?.message??'');
+    if(!error)setPayRef('');
     load();
   };
 
   const approve = async (commId: string) => {
     setUpdating(commId);
-    await supabase.from('affiliate_commissions').update({ status: 'approved' }).eq('id', commId);
+    const {error}=await supabase.from('affiliate_commissions').update({ status: 'approved' }).eq('id', commId);
+    setPaymentError(error?.message??'');
     setUpdating(null);
     load();
   };
@@ -611,6 +589,7 @@ const CommissionsTab: React.FC = () => {
 
   return (
     <div>
+      {paymentError&&<p role="alert" className="text-red-300 mb-3">{paymentError}</p>}
       {/* Summary */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         <div className="bg-[#0f1c2e]/60 border border-cyan-400/10 rounded-xl p-4">
@@ -634,7 +613,7 @@ const CommissionsTab: React.FC = () => {
 
       {/* Filter */}
       <div className="flex items-center gap-2 mb-5 flex-wrap">
-        {['pending', 'approved', 'paid', 'all'].map(f => (
+        {['pending', 'approved', 'paid', 'disputed', 'all'].map(f => (
           <button key={f} onClick={() => setStatusFilter(f)}
             className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
               statusFilter === f ? 'bg-cyan-400/20 text-cyan-300 border border-cyan-400/30' : 'text-gray-500 hover:text-white border border-transparent'
@@ -687,11 +666,12 @@ const CommissionsTab: React.FC = () => {
                       Approve
                     </button>
                   )}
+                  {row.status !== 'disputed' && <button className="text-xs text-amber-300" onClick={async()=>{const {error}=await supabase.from('affiliate_commissions').update({status:'disputed'}).eq('id',row.id);setPaymentError(error?.message??'');load();}}>Flag dispute/refund</button>}
                   {row.status === 'approved' && (
                     <div className="flex items-center gap-2">
                       <input type="text" value={payRef} onChange={e => setPayRef(e.target.value)}
                         placeholder="Payment ref" className={`${inputClass} w-32 text-xs`} />
-                      <button onClick={() => markPaid(row.id)} disabled={updating === row.id}
+                      <button onClick={() => markPaid(row.id)} disabled={updating === row.id || !payRef.trim()}
                         className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-green-500/20 text-green-300 border border-green-500/30 hover:bg-green-500/30 transition-colors disabled:opacity-50">
                         <PoundSterling className="w-3.5 h-3.5 inline mr-1" strokeWidth={1.5} />
                         Mark Paid
@@ -725,13 +705,13 @@ const AffiliatesTab: React.FC = () => {
   }, []);
 
   const updateTier = async (affiliateId: string, tier: string) => {
-    const rateMap: Record<string, number> = { standard: 10, growth: 15, strategic: 20 };
+    const rateMap: Record<string, number> = { standard: 20, growth: 20, strategic: 20 };
     await supabase.from('affiliate_profiles').update({
       tier,
-      commission_rate: rateMap[tier] ?? 10,
+      commission_rate: rateMap[tier] ?? 20,
     }).eq('id', affiliateId);
     setAffiliates(prev => prev.map(a => a.id === affiliateId
-      ? { ...a, tier, commission_rate: rateMap[tier] ?? 10 }
+      ? { ...a, tier, commission_rate: rateMap[tier] ?? 20 }
       : a
     ));
   };
@@ -749,14 +729,14 @@ const AffiliatesTab: React.FC = () => {
               <div className="flex items-start justify-between gap-4 flex-wrap">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 flex-wrap mb-1">
-                    <span className="font-semibold text-white">{a.first_name} {a.last_name}</span>
+                    <span className="font-semibold text-white">{(a as AffiliateProfile & {full_name?:string}).full_name || (a.first_name+' '+a.last_name)}</span>
                     <Badge className={
                       a.tier === 'strategic' ? 'bg-blue-900/40 text-blue-300' :
                       a.tier === 'growth' ? 'bg-cyan-900/40 text-cyan-300' :
                       'bg-gray-700/40 text-gray-300'
                     }>{a.tier} · {a.commission_rate}%</Badge>
-                    <Badge className={a.status === 'active' ? 'bg-green-900/30 text-green-400' : 'bg-red-900/30 text-red-400'}>
-                      {a.status}
+                    <Badge className={(a as AffiliateProfile & {affiliate_status?:string}).affiliate_status === 'active' ? 'bg-green-900/30 text-green-400' : 'bg-red-900/30 text-red-400'}>
+                      {(a as AffiliateProfile & {affiliate_status?:string}).affiliate_status}
                     </Badge>
                   </div>
                   <p className="text-xs text-gray-400">{a.email} · Accepted {fmtDate(a.accepted_at)}</p>
@@ -774,8 +754,8 @@ const AffiliatesTab: React.FC = () => {
                   <select value={a.tier}
                     onChange={e => updateTier(a.id, e.target.value)}
                     className={`${inputClass} text-xs`}>
-                    <option value="standard">Standard (10%)</option>
-                    <option value="growth">Growth (15%)</option>
+                    <option value="standard">Standard (20%)</option>
+                    <option value="growth">Growth (20%)</option>
                     <option value="strategic">Strategic (20%)</option>
                   </select>
                 </div>
@@ -788,10 +768,18 @@ const AffiliatesTab: React.FC = () => {
   );
 };
 
+const ConfirmedPayments:React.FC=()=>{
+  const [intros,setIntros]=useState<{id:string;supplier_company:string;subscription_type:string}[]>([]);const [message,setMessage]=useState('');const [busy,setBusy]=useState(false);
+  useEffect(()=>{void (async()=>{const {data,error}=await supabase.from('affiliate_introductions').select('id,supplier_company,subscription_type').eq('status','signed');setIntros(data??[]);if(error)setMessage(error.message);})();},[]);
+  const submit=async(e:React.FormEvent<HTMLFormElement>)=>{e.preventDefault();const form=e.currentTarget;const d=new FormData(form);setBusy(true);const {error}=await supabase.rpc('record_confirmed_affiliate_payment',{p_id:d.get('intro'),p_reference:d.get('receipt'),p_net:Number(d.get('amount')),p_paid_at:new Date(String(d.get('paid'))+'T00:00:00Z').toISOString()});setMessage(error?error.message:'Payment recorded. Commission pending review.');if(!error)form.reset();setBusy(false);};
+  return <form onSubmit={submit} className="max-w-xl space-y-4 text-gray-200"><h2 className="text-xl font-bold">Record a verified supplier payment</h2><p>Use the net GBP subscription amount actually received, excluding VAT, refunds and non-subscription fees. One record per unique supplier payment reference. No payout is initiated.</p><label className="block">Signed introduction<select name="intro" required className={inputClass+' block w-full'}><option value="">Select</option>{intros.map(i=><option key={i.id} value={i.id}>{i.supplier_company} ({i.subscription_type})</option>)}</select></label><label className="block">Invoice / receipt reference<input name="receipt" required minLength={3} maxLength={120} className={inputClass+' block w-full'}/></label><label className="block">Net payment (£)<input name="amount" type="number" required min="0.01" step="0.01" className={inputClass+' block w-full'}/></label><label className="block">Received date<input name="paid" type="date" required max={new Date().toISOString().slice(0,10)} className={inputClass+' block w-full'}/></label><label className="block"><input type="checkbox" required/> I verified the received payment and supplier eligibility.</label><button disabled={busy} className="bg-cyan-600 rounded px-4 py-2">Record payment</button><p role="status">{message}</p></form>;
+};
 /* ─── Main Page ──────────────────────────────────────────────────────── */
-type TabId = 'applications' | 'introductions' | 'commissions' | 'affiliates';
+type TabId = 'beta' | 'payments' | 'applications' | 'introductions' | 'commissions' | 'affiliates';
 
 const TABS: { id: TabId; label: string }[] = [
+  { id: 'beta', label: 'Founding beta' },
+  { id: 'payments', label: 'Record payments' },
   { id: 'applications', label: 'Applications' },
   { id: 'introductions', label: 'Introductions' },
   { id: 'commissions', label: 'Commissions' },
@@ -825,6 +813,8 @@ const AffiliateAdminPage: React.FC = () => {
         </div>
 
         {/* Content */}
+        {activeTab === 'beta' && <BetaAdmin />}
+        {activeTab === 'payments' && <ConfirmedPayments />}
         {activeTab === 'applications' && <ApplicationsTab />}
         {activeTab === 'introductions' && <IntroductionsTab />}
         {activeTab === 'commissions' && <CommissionsTab />}

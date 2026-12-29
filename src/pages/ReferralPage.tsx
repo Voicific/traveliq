@@ -1,0 +1,10 @@
+import React,{useState} from 'react';
+import {Link,useParams} from 'react-router-dom';
+import {supabase} from '../lib/supabase.ts';
+import {useSupabaseAuth} from '../context/SupabaseAuthContext.tsx';
+import {EmailAccess} from './FoundingBetaPage.tsx';
+export default function ReferralPage(){
+ const {code=''}=useParams();const {user,isLoading}=useSupabaseAuth();const [message,setMessage]=useState(''),[done,setDone]=useState(false),[busy,setBusy]=useState(false);
+ const submit=async(e:React.FormEvent<HTMLFormElement>)=>{e.preventDefault();const d=new FormData(e.currentTarget);setBusy(true);const {error}=await supabase.rpc('submit_supplier_referral',{p_code:code,p_company:d.get('company'),p_name:d.get('name'),p_type:d.get('type')});setMessage(error?error.message:'Thank you. TravelIQ will review your introduction.');setDone(!error);setBusy(false);};
+ return <main className="min-h-screen bg-[#0a1628] text-gray-200 px-5 py-16"><div className="max-w-xl mx-auto rounded-xl border border-cyan-400/20 bg-[#0f1c2e] p-8 space-y-5"><h1 className="text-3xl font-bold text-white">Explore TravelIQ for your business</h1><p>You've been introduced by a TravelIQ affiliate. They may earn commission if your business subscribes.</p><Link className="text-cyan-300 underline" to="/pricing">See supplier options</Link>{isLoading?<p>Loading…</p>:!user?<EmailAccess path={'/ref/'+encodeURIComponent(code)}/>:!done?<form onSubmit={submit} className="space-y-4">{([['name','Your name',120],['company','Company',160],['type','Supplier type',80]] as const).map(([n,l,m])=><label key={n} className="block">{l}<input className="block w-full rounded bg-[#0a1628] border border-cyan-400/20 p-3" name={n} minLength={2} maxLength={m} required/></label>)}<label className="block"><input required type="checkbox"/> I agree to be contacted about TravelIQ and have read the <Link to="/privacy" className="text-cyan-300 underline">privacy policy</Link>.</label><button disabled={busy} className="bg-cyan-600 px-5 py-3 rounded">Request supplier introduction</button></form>:null}<p role="status">{message}</p></div></main>;
+}

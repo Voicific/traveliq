@@ -35,53 +35,7 @@ const inputClass = "mt-1 w-full px-4 py-3 text-white bg-[#0a1628]/80 border bord
 const selectClass = "mt-1 w-full px-4 py-3 text-white bg-[#0a1628]/80 border border-cyan-400/20 rounded-lg focus:ring-2 focus:ring-cyan-400 focus:border-cyan-400 outline-none transition-all";
 const labelClass = "block text-sm font-medium text-gray-300";
 
-const TIERS = [
-  {
-    tag: 'Standard',
-    tagColor: 'bg-gray-700/60 text-gray-300',
-    rate: '10%',
-    subtitle: 'From day one',
-    perks: [
-      'Personal tracking link & referral materials',
-      'TravelIQ team handles all demos & contracts',
-      'Recurring commission while supplier is active',
-      'Dedicated affiliate support',
-      'Co-branded pitch materials',
-    ],
-    unlock: 'Available from day one',
-    featured: false,
-  },
-  {
-    tag: 'Growth',
-    tagColor: 'bg-cyan-400/20 text-cyan-300',
-    rate: '15%',
-    subtitle: 'After 3 paying customers',
-    perks: [
-      'Everything in Standard',
-      'Priority support from TravelIQ team',
-      'Personalised co-branded pitch deck',
-      'Featured on TravelIQ website',
-      'Quarterly strategy review call',
-    ],
-    unlock: 'Unlocked after 3 paying suppliers',
-    featured: true,
-  },
-  {
-    tag: 'Strategic Partner',
-    tagColor: 'bg-blue-400/20 text-blue-300',
-    rate: '20%',
-    subtitle: 'At £15,000+ annual revenue',
-    perks: [
-      'Everything in Growth',
-      'Annual TravelIQ Affiliate Summit invitation',
-      'Co-marketing opportunities',
-      'Negotiated custom programme terms',
-      'Named on TravelIQ partner page',
-    ],
-    unlock: 'Unlocked when annual revenue exceeds £15,000',
-    featured: false,
-  },
-];
+const TIERS = [{tag:'Affiliate Partner',tagColor:'bg-cyan-400/20 text-cyan-300',rate:'20%',subtitle:'From your first eligible payment',perks:['Free to join','Unique tracking link','Recurring monthly or annual payment commission','TravelIQ handles supplier demos and contracts'],unlock:'Subject to approval and programme terms',featured:false}];
 
 /**
  * PROFILES — sector cards in the "Who to target" section.
@@ -153,18 +107,18 @@ const PROFILES = [
 const INCOME_FEATURES = [
   {
     iconName: 'recurring' as const,
-    label: 'Renews every year',
+    label: 'Recurring payments',
     desc: 'As long as the supplier is active, you keep earning — no extra work required.',
   },
   {
     iconName: 'attribution' as const,
-    label: 'Lifetime attribution',
-    desc: 'Register an introduction once. If they sign now or in 12 months, the commission is yours.',
+    label: 'Verified attribution',
+    desc: 'Register an introduction for review; duplicate and existing opportunities are excluded.',
   },
   {
     iconName: 'growth' as const,
-    label: 'Rate grows to 20%',
-    desc: 'Hit milestones and your commission rate rises automatically — no renegotiation needed.',
+    label: '20% commission',
+    desc: 'Earn 20% of eligible subscription payments actually received.',
   },
 ];
 
@@ -187,15 +141,15 @@ const FAQS = [
   },
   {
     q: 'When and how do I get paid?',
-    a: "Commission is paid within 30 days of TravelIQ receiving payment from the supplier you introduced. Payments are made via bank transfer. You'll receive a monthly commission statement showing all pending and paid amounts.",
+    a: "Commission is paid after a 30-day verification hold on eligible payments, subject to refund review and programme terms. Track your status in the Affiliate Hub.",
   },
   {
     q: 'How long is the attribution window?',
-    a: "Once you introduce a supplier — whether by email introduction, your tracking link, or a verbal referral registered with the TravelIQ team — that supplier is attributed to you for the lifetime of their account. There is no expiry on your attribution as long as the supplier remains on the platform.",
+    a: "Once you introduce a supplier — whether by email introduction, your tracking link, or a verbal referral registered with the TravelIQ team — TravelIQ reviews the introduction for eligibility. Valid attribution continues while the supplier and affiliate remain eligible.",
   },
   {
     q: "What if a supplier I introduce doesn't convert straight away?",
-    a: "That's completely normal in B2B sales. As long as you register the introduction with TravelIQ, your attribution is locked in. If that supplier signs any time in the future, your commission applies. There's no deadline — we honour every valid introduction.",
+    a: "That's completely normal in B2B sales. Register your introduction for review. Commission applies only when a validly attributed supplier makes eligible subscription payments.",
   },
   {
     q: 'Is there a cost to join the affiliate programme?',
@@ -282,6 +236,7 @@ const AffiliateProgramPage: React.FC = () => {
           methods: form.methods,
           notes: form.notes || null,
           status: 'pending',
+          terms_version: 'founding-v1',
         });
       if (error) throw error;
       setSubmitted(true);
@@ -320,7 +275,7 @@ const AffiliateProgramPage: React.FC = () => {
           </button>
           <div className="mt-16 flex flex-wrap justify-center gap-8 sm:gap-16">
             {[
-              { num: '20%', label: 'Max commission' },
+              { num: '20%', label: 'Recurring commission' },
               { num: '£15k', label: 'Revenue to reach top tier' },
               { num: 'Recurring', label: 'Commission structure' },
               { num: '30 days', label: 'Payment terms' },
@@ -348,7 +303,7 @@ const AffiliateProgramPage: React.FC = () => {
               { num: '01', title: 'Apply & onboard', desc: "Complete your application below. We'll schedule a short onboarding call and set you up with your personal tracking link and co-branded materials." },
               { num: '02', title: 'Make introductions', desc: "Introduce TravelIQ to travel suppliers in your network — tour operators, cruise lines, airlines, hotels, DMCs. Share your unique link or introduce us by email." },
               { num: '03', title: 'We close the deal', desc: "The TravelIQ team takes over — demo, proposal, contract and onboarding. We track every introduction back to you." },
-              { num: '04', title: 'Get paid', desc: "Earn commission on first-year revenue plus recurring commission every year the supplier stays on the platform. Passive income, built on one introduction." },
+              { num: '04', title: 'Get paid', desc: "Earn 20% of eligible recurring subscription payments actually received." },
             ].map(step => (
               <div key={step.num} className="bg-gradient-to-br from-[#0f1c2e]/80 to-[#0d2d3d]/80 p-7">
                 <div className="text-5xl font-extrabold font-heading text-cyan-400/10 select-none mb-3">{step.num}</div>
@@ -362,11 +317,11 @@ const AffiliateProgramPage: React.FC = () => {
         {/* Commission tiers */}
         <section className="py-16 border-t border-cyan-400/10">
           <p className="text-xs font-semibold tracking-widest text-cyan-400 uppercase mb-3">Commission structure</p>
-          <h2 className="text-3xl font-extrabold font-heading text-white mb-4">Three tiers, growing with you</h2>
+          <h2 className="text-3xl font-extrabold font-heading text-white mb-4">20% from your first eligible payment</h2>
           <p className="text-gray-300 max-w-2xl mb-12 font-light leading-relaxed">
-            Start at 10% and grow as you bring more suppliers on board. All tiers earn recurring commission — your earnings compound over time as suppliers renew.
+            Earn 20% of eligible net monthly or annual supplier subscription payments, subject to terms.
           </p>
-          <div className="grid sm:grid-cols-3 gap-5">
+          <div className="grid gap-5 max-w-lg">
             {TIERS.map(tier => (
               <div key={tier.tag} className={`relative rounded-xl border p-7 flex flex-col transition-transform hover:-translate-y-1 ${tier.featured ? 'border-cyan-400/40 bg-gradient-to-br from-cyan-900/20 to-blue-900/20' : 'border-cyan-400/10 bg-gradient-to-br from-[#0f1c2e]/80 to-[#0d2d3d]/80'}`}>
                 {tier.featured && (
@@ -400,7 +355,7 @@ const AffiliateProgramPage: React.FC = () => {
                 <p className="text-xs font-semibold tracking-widest text-cyan-400 uppercase mb-3">How your income grows</p>
                 <h2 className="text-3xl font-extrabold font-heading text-white mb-4">One introduction.<br/>Recurring income.</h2>
                 <p className="text-gray-400 font-light leading-relaxed mb-8">
-                  Every supplier pays an annual platform fee. Your commission renews each year they stay — turning a single warm introduction into a multi-year income stream.
+                  Suppliers may pay monthly or annually. Commission is based on eligible subscription payments received, not introductions or signed contracts.
                 </p>
                 <div className="space-y-5">
                   {INCOME_FEATURES.map(item => (
@@ -744,8 +699,8 @@ const AffiliateProgramPage: React.FC = () => {
                   className="w-4 h-4 accent-cyan-400 mt-0.5 flex-shrink-0"
                 />
                 <span className="text-sm text-gray-300">
-                  I confirm I am a travel industry professional and agree to the{' '}
-                  <Link to="/privacy" className="text-cyan-400 hover:underline">TravelIQ Affiliate Programme Terms</Link> and{' '}
+                  I confirm I am a travel industry professional, have employer permission where required and agree to the{' '}
+                  <Link to="/programme-terms" className="text-cyan-400 hover:underline">TravelIQ Affiliate Programme Terms</Link> and{' '}
                   <Link to="/privacy" className="text-cyan-400 hover:underline">Privacy Policy</Link>. <span className="text-cyan-400">*</span>
                 </span>
               </label>

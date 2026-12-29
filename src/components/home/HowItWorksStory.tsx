@@ -26,7 +26,7 @@ const AGENT_STEPS: Step[] = [
 const SUPPLIER_STEPS: Step[] = [
   {
     title: 'You control the AI',
-    copy: 'Your presentations, policies and FAQs decide exactly what it says. Update it live, anytime. GDPR compliant.',
+    copy: 'Your presentations, policies and FAQs decide exactly what it says. Test with public or fictional information only.',
   },
   {
     title: 'Engage agents 24/7',

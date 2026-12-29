@@ -169,12 +169,7 @@ const FAQSection: React.FC = () => (
           }
         >
           <p>
-            Security and privacy are paramount. Your knowledge base is ring-fenced to your own
-            dedicated AI instance — it's never shared with other suppliers and never used to
-            train other models. You control exactly what's in there through your Supplier Portal
-            dashboard, and you can update or remove information at any time. TravelIQ is strictly
-            a sales and information support tool; we do not handle bookings or collect sensitive
-            agent PII, and the platform is fully GDPR compliant.
+            For beta testing, use public or fictional information only. Do not provide proprietary documents, private agent data or passenger records. We are reviewing access controls and provider data handling before confidential supplier onboarding.
           </p>
         </FAQItem>
         <FAQItem

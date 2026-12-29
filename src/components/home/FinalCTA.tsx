@@ -5,8 +5,8 @@ import Reveal from './Reveal.tsx';
 import { TierIcon, type TierIconName } from '../icons/TravelIQIcons.tsx';
 
 const BADGES: { icon: TierIconName; title: string; sub: string }[] = [
-  { icon: 'insurance', title: 'GDPR compliant', sub: 'across all operating markets' },
-  { icon: 'attribution', title: 'Your content stays confidential', sub: 'never shared, sold or reused' },
+  { icon: 'insurance', title: 'Beta privacy review', sub: 'public or fictional data only' },
+  { icon: 'attribution', title: 'Safe test content', sub: 'no proprietary or customer data' },
   { icon: 'global', title: 'Built for the UK & European trade', sub: '' },
 ];
 

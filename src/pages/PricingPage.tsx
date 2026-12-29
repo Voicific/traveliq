@@ -69,12 +69,12 @@ const PricingPage: React.FC = () => {
             <h2 className="text-3xl font-extrabold font-heading text-white">Trust & Security at Our Core</h2>
             <div className="mt-6 grid sm:grid-cols-2 gap-6 text-left">
               <div className="bg-gradient-to-br from-[#0f1c2e]/80 to-[#0d2d3d]/80 p-6 rounded-lg border border-cyan-400/10">
-                <h3 className="text-xl font-bold text-cyan-400">GDPR Compliant</h3>
-                <p className="mt-2 text-gray-300">Fully compliant with GDPR across all operating markets. Your data is handled to the highest standards of privacy and protection.</p>
+                <h3 className="text-xl font-bold text-cyan-400">Data privacy review</h3>
+                <p className="mt-2 text-gray-300">We are reviewing privacy and access controls before onboarding confidential supplier data.</p>
               </div>
               <div className="bg-gradient-to-br from-[#0f1c2e]/80 to-[#0d2d3d]/80 p-6 rounded-lg border border-cyan-400/10">
-                <h3 className="text-xl font-bold text-cyan-400">Confidentiality Assured</h3>
-                <p className="mt-2 text-gray-300">Your supplier knowledge base is treated as strictly confidential. It is never shared, sold, or used for any purpose beyond powering your dedicated AI assistant.</p>
+                <h3 className="text-xl font-bold text-cyan-400">Beta content guidance</h3>
+                <p className="mt-2 text-gray-300">Use public or fictional material only in the beta; do not upload proprietary policies, customer records, credentials or restricted documents.</p>
               </div>
             </div>
           </div>
@@ -252,7 +252,7 @@ const PricingPage: React.FC = () => {
             {[
               {
                 q: "How do we get set up on TravelIQ?",
-                a: "There are two ways. The most popular for new suppliers is our fully managed onboarding — you send us your content and we handle the build, knowledge base configuration, and profile setup on your behalf. Alternatively, if you prefer to move fast and stay hands-on, our Supplier Portal lets you sign up, paste your knowledge base, and go live yourself. Both paths get you the same AI capability. Just ask us which is right for you."
+                a: "There are two ways. The most popular for new suppliers is our fully managed onboarding — you send us your content and we handle the build, knowledge base configuration, and profile setup on your behalf. Alternatively, if you prefer to move fast and stay hands-on, our Supplier Portal lets you sign up, test with public or fictional content. Both paths get you the same AI capability. Just ask us which is right for you."
               },
               {
                 q: "What content do we need to provide?",

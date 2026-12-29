@@ -298,7 +298,7 @@ const SupplierDashboardPage: React.FC = () => {
 
                 <div>
                   <label className={labelClass}>Knowledge base (your AI's memory)</label>
-                  <p className="text-xs text-gray-500 mt-1">Paste FAQs, agent training material, fares, schedules, policies. The more you give, the smarter your AI becomes.</p>
+                  <p className="text-xs text-gray-500 mt-1">Beta restriction: only use public or fictional material here. Do not upload proprietary knowledge, non-public fares/commissions, passenger details, booking records, passwords or other confidential data.</p>
                   <textarea value={supplier.knowledge_base_text ?? ''} onChange={e => setSupplier({ ...supplier, knowledge_base_text: e.target.value })} rows={10} className={inputClass} />
                 </div>
 

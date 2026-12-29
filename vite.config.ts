@@ -60,7 +60,7 @@ function geminiDevProxy(apiKey: string): Plugin {
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
-  const staging = env.CF_PAGES_BRANCH === 'review/traveliq-launch-fixes'
+  const staging = Boolean(env.CF_PAGES_BRANCH && env.CF_PAGES_BRANCH !== 'main')
     || env.VITE_TRAVELIQ_STAGING === 'true'
   const stagingUrl = env.VITE_TRAVELIQ_STAGING_SHEETS_URL?.trim() ?? ''
   const validStagingUrl =
