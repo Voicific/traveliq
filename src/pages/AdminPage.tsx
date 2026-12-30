@@ -5,6 +5,7 @@ import { Supplier, SupplierType, GEMINI_VOICES } from '../types.ts';
 import { useLeads, Lead } from '../context/LeadContext.tsx';
 import { useAI } from '../context/AIContext.tsx';
 import { supabase } from '../lib/supabase.ts';
+import ManagedSupplierOnboarding from '../components/ManagedSupplierOnboarding';
 import {
   getAllBlogPostsFromSheet,
   saveBlogPostToSheet,
@@ -212,7 +213,7 @@ const SupplierForm: React.FC<{ supplier?: Supplier; onSave: (s: any) => Promise<
           <input type="checkbox" id="isPublished" name="isPublished" checked={formData.isPublished} onChange={handleChange} className="w-4 h-4 accent-cyan-400" />
           <label htmlFor="isPublished" className="text-sm font-semibold text-cyan-200">Published (listed in the public /suppliers directory)</label>
         </div>
-        <span className="text-xs text-cyan-400/70">{formData.isPublished ? 'Publicly visible' : 'Unlisted — preview link only'}</span>
+        <span className="text-xs text-cyan-400/70">{formData.isPublished ? 'Publicly visible' : 'Unlisted — admin review'}</span>
       </div>
       {/* Demo status — uncheck once supplier has signed */}
       <div className="flex items-center justify-between p-3 rounded-lg bg-amber-500/10 border border-amber-500/30">
@@ -247,7 +248,7 @@ const SupplierForm: React.FC<{ supplier?: Supplier; onSave: (s: any) => Promise<
         <div><div className={labelContainerClass}><label className={labelClass}>Hedra Avatar ID</label><Tooltip text="Optional: Unique ID for a Hedra live avatar." /></div><input type="text" name="hedra_avatar_id" value={formData.hedra_avatar_id} onChange={handleChange} className={inputClass} /></div>
         <div><div className={labelContainerClass}><label className={labelClass}>Gemini Voice</label><Tooltip text="Pre-built voice used when ElevenLabs is not configured." /></div><select name="geminiVoiceName" value={formData.geminiVoiceName} onChange={handleChange} className={inputClass}>{GEMINI_VOICES.map(v => <option key={v} value={v}>{v}</option>)}</select></div>
       </div>
-      <p className="text-amber-200 text-sm">Private AI configuration is not loaded into the directory editor. Owner dashboard or restricted database management only. Dedicated real supplier AI is disabled during security review.</p>
+      <p className="text-amber-200 text-sm">For managed onboarding, use Supplier Accounts to configure public or fictional test content and hand over an unlisted draft. Dedicated real supplier AI is disabled during security review.</p>
       <div><div className="flex justify-between items-center"><div className={labelContainerClass}><label className={labelClass}>Short Description</label><Tooltip text="One-sentence tagline for the directory card." /></div><button type="button" onClick={() => handleGenerate('short')} disabled={isGeneratingShort || !ai} className={aiButtonClass}>{isGeneratingShort && <LoadingSpinner className="h-4 w-4 mr-1" />} Generate</button></div><textarea name="shortDescription" value={formData.shortDescription} onChange={handleChange} rows={2} required className={inputClass} /></div>
       <div><div className="flex justify-between items-center"><div className={labelContainerClass}><label className={labelClass}>Long Description</label><Tooltip text="Public directory description. Never include private material." /></div><button type="button" onClick={() => handleGenerate('long')} disabled={isGeneratingLong || !ai} className={aiButtonClass}>{isGeneratingLong && <LoadingSpinner className="h-4 w-4 mr-1" />} Generate</button></div><textarea name="longDescription" value={formData.longDescription} onChange={handleChange} rows={4} required className={inputClass} /></div>
       <div className="flex justify-end gap-4 pt-4 border-t border-cyan-400/10">
@@ -1141,6 +1142,8 @@ const AdminPage: React.FC = () => {
                 {supplierAccountsLoading ? <LoadingSpinner className="h-4 w-4" /> : '↻'} Refresh
               </button>
             </div>
+
+            <ManagedSupplierOnboarding accounts={supplierAccounts} />
 
             {supplierAccountsLoading ? (
               <div className="flex justify-center py-16"><LoadingSpinner className="h-8 w-8 text-cyan-400" /></div>

@@ -103,18 +103,16 @@ const FAQSection: React.FC = () => (
         <GroupHeading>For Suppliers</GroupHeading>
         <FAQItem question="How do we get our brand's AI Sales Assistant set up?">
           <p>
-            TravelIQ handles setup and onboarding for you. Share your knowledge base — agent
-            FAQs, product details, fares, schedules, training materials, even links to your trade
-            portal — and we build and launch your AI Sales Assistant from it. The AI uses only
-            what you provide, so every answer is on-brand and accurate. You stay in full control
-            through your Supplier Portal dashboard, where you can update your content anytime.
+            Choose fully managed onboarding or self-service through your{' '}
+            <a href="/supplier-portal/login" className="text-cyan-300 underline">Supplier Portal</a>.
+            After email verification and account approval, suppliers can review a private draft and test approved answers with public or fictional content.
+            Dedicated live AI and confidential data onboarding are subject to security and integration approval.
           </p>
         </FAQItem>
         <FAQItem question="Can we update the information the AI provides?">
           <p>
-            Yes — anytime. Log in to your supplier dashboard, edit the knowledge base, and save.
-            Updates are live immediately, so when promotions, schedules, or policies change, your
-            AI reflects them in real-time without any back-and-forth with us.
+            Yes. Approved suppliers can update their draft profile and private test answers in the Supplier Portal.
+            Changes to approved answers can be tested privately; they do not automatically activate a live assistant during beta.
           </p>
         </FAQItem>
         <FAQItem question="What kind of analytics and lead data do we get?">

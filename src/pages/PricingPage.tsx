@@ -98,7 +98,7 @@ const PricingPage: React.FC = () => {
               </div>
               <div className="bg-gradient-to-br from-[#0f1c2e]/80 to-[#0d2d3d]/80 p-6 rounded-lg border border-cyan-400/10">
                 <h3 className="text-xl font-bold text-cyan-400">Flexible by Design</h3>
-                <p className="mt-2 text-gray-300 text-sm">Choose fully managed — we handle setup and onboarding — or take the self-serve route through your own Supplier Portal. Both get you the same powerful AI. The difference is who does the work.</p>
+                <p className="mt-2 text-gray-300 text-sm">Choose fully managed setup or self-service through the Supplier Portal. During beta, both paths use public or fictional content for private answer testing. Live AI is subject to integration and security approval.</p>
               </div>
             </div>
           </div>
@@ -252,15 +252,15 @@ const PricingPage: React.FC = () => {
             {[
               {
                 q: "How do we get set up on TravelIQ?",
-                a: "There are two ways. The most popular for new suppliers is our fully managed onboarding — you send us your content and we handle the build, knowledge base configuration, and profile setup on your behalf. Alternatively, if you prefer to move fast and stay hands-on, our Supplier Portal lets you sign up, test with public or fictional content. Both paths get you the same AI capability. Just ask us which is right for you."
+                a: "Choose fully managed onboarding, where TravelIQ prepares your draft profile and test answers, or self-service in the Supplier Portal after email verification and account approval. Both paths use public or fictional information during beta. Dedicated live AI is subject to integration and security approval."
               },
               {
                 q: "What content do we need to provide?",
-                a: "The more you share, the better your AI performs. Most suppliers start with: product presentations or brochures, agent fact sheets, website copy (especially trade/agent pages), booking and cancellation policies, and an agent FAQ document if you have one. You don't need everything on day one — we can start with what you have and add more over time."
+                a: "Start with public or fictional product information and agent FAQs during beta. Do not share confidential policies, restricted trade material, customer records or credentials."
               },
               {
                 q: "How quickly can we go live?",
-                a: "On the self-serve route, you can have your profile live within 48 hours of signing up. For fully managed onboarding, we turn around a complete profile within 48 hours of receiving your content. Either way, you'll review and approve everything before it goes live."
+                a: "Both routes include a private draft and review. Publication is subject to approval, and live AI is only enabled after integration and access checks are complete."
               }
             ].map(({ q, a }) => (
               <SupplierFAQItem key={q} question={q} answer={a} />

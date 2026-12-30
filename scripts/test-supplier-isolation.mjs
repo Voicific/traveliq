@@ -13,7 +13,7 @@ grant execute on function auth.uid() to anon,authenticated;
 alter default privileges in schema public grant all on tables to anon,authenticated;`);
 const base=new URL('../supabase/migrations/',import.meta.url);
 const migrations=(await readdir(base)).filter(x=>x.endsWith('.sql')).sort();
-for(const f of migrations.filter(f=>!f.startsWith('008')))await db.exec(await readFile(new URL(f,base),'utf8'));
+for(const f of migrations.filter(f=>f<'008'))await db.exec(await readFile(new URL(f,base),'utf8'));
 const [admin,alice,bob,agent]=[1,2,3,4].map(i=>'00000000-0000-4000-8000-00000000000'+i);
 const [a,b]=[1,2].map(i=>'10000000-0000-4000-8000-00000000000'+i);
 for(const [id,name] of [[admin,'admin'],[alice,'alice'],[bob,'bob'],[agent,'agent']])await db.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())',[id,name+'@example.invalid']);
@@ -24,6 +24,7 @@ await db.query('update profiles set is_approved=true where id in ($1,$2)',[alice
 for(const [id,owner,name,kb] of [[a,alice,'Synthetic A','A_PRIVATE_ONLY'],[b,bob,'Synthetic B','B_PRIVATE_ONLY']])await db.query("insert into suppliers(id,owner_id,name,type,is_published,is_demo,knowledge_base_text,knowledge_base_url,eleven_labs_agent_id,preview_token) values($1,$2,$3,'airline',true,false,$4,'https://example.invalid/private','DUMMY_PRIVATE',gen_random_uuid())",[id,owner,name,kb]);
 await db.exec('grant select(owner_id,knowledge_base_text,preview_token) on suppliers to anon,authenticated');
 await db.exec(await readFile(new URL(migrations.find(f=>f.startsWith('008')),base),'utf8'));
+for(const f of migrations.filter(f=>f>'009' || f.startsWith('009')))await db.exec(await readFile(new URL(f,base),'utf8'));
 console.log('PASS migration backfill');
 const as=async(role,id,sql,args=[])=>{await db.exec('set role '+role);try{await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id||'']);return await db.query(sql,args)}finally{await db.exec('reset role')}};
 const deny=async(fn,label)=>{try{await fn();throw Error('NOT DENIED: '+label)}catch(e){if(e.message.startsWith('NOT DENIED'))throw e;console.log('PASS denied',label)}};

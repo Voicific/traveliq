@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase.ts';
 import { useSupabaseAuth } from '../context/SupabaseAuthContext.tsx';
 import PrivateApprovedAnswers from '../components/PrivateApprovedAnswers';
-import { SUPPLIER_DIRECTORY_FIELDS } from '../lib/supplierMapping';
 import { SupplierType } from '../types.ts';
 
 interface SupplierRow {
@@ -55,12 +54,12 @@ const SupplierDashboardPage: React.FC = () => {
   }, [authLoading, user, navigate]);
 
   const loadData = useCallback(async () => {
-    if (!user) return;
+    if (!user || profile?.role !== 'supplier' || profile.is_approved !== true) { setSupplier(null); setLeads([]); setLoading(false); return; }
     setLoading(true);
     const { data: supplierData, error } = await supabase.rpc('my_supplier_directory_entry');
-    if(error) setMessage(error.message);
+    if (error) { setMessage(error.message); setSupplier(null); setLeads([]); setLoading(false); return false; }
     const {data: privateConfig,error:configError}=supplierData ? await supabase.from('supplier_private_config').select('knowledge_base_text,gemini_voice_name,use_eleven_labs,eleven_labs_agent_id').eq('supplier_id',supplierData.id).maybeSingle() : {data:null,error:null};
-    if(configError) setMessage(configError.message);
+    if (configError) { setMessage(configError.message); setSupplier(null); setLeads([]); setLoading(false); return false; }
     setSupplier(supplierData ? {...supplierData,...privateConfig} as SupplierRow : null);
     if (supplierData) {
       const { data: leadData } = await supabase
@@ -71,27 +70,19 @@ const SupplierDashboardPage: React.FC = () => {
       setLeads((leadData ?? []) as LeadRow[]);
     }
     setLoading(false);
-  }, [user]);
+    return true;
+  }, [user, profile?.role, profile?.is_approved]);
 
   useEffect(() => { loadData(); }, [loadData]);
 
   const handleCreate = async () => {
     if (!user) return;
     setSaving(true);
-    const { data, error } = await supabase
-      .from('suppliers')
-      .insert({
-        owner_id: user.id,
-        name: profile?.company_name || 'My Travel Brand',
-        type: SupplierType.Airline,
-        is_published: false,
-        is_demo: false,
-      })
-      .select(SUPPLIER_DIRECTORY_FIELDS)
-      .single();
+    const { error } = await supabase.rpc('create_my_supplier_draft');
+    if (error) { setSaving(false); setMessage(`Error: ${error.message}`); return; }
+    const loaded = await loadData();
     setSaving(false);
-    if (error) { setMessage(`Error: ${error.message}`); return; }
-    setSupplier({...data,owner_id:user.id,knowledge_base_text:null,use_eleven_labs:false,eleven_labs_agent_id:null,gemini_voice_name:"Zephyr"} as SupplierRow);
+    if (!loaded) { setMessage('Draft exists, but the dashboard could not refresh. Reload or sign in again.'); return; }
     setMessage('Profile created. Fill in public details and request admin review before publication.');
   };
 
@@ -146,7 +137,7 @@ const SupplierDashboardPage: React.FC = () => {
     return (
       <div className="min-h-screen flex items-center justify-center px-4">
         <div className="max-w-md p-8 bg-yellow-500/10 border border-yellow-500/30 rounded-xl text-yellow-200">
-          The supplier portal is not yet configured. Please contact <a className="underline" href="mailto:hello@beeancy.com">hello@beeancy.com</a>.
+          The supplier portal is not yet configured. Please contact <a className="underline" href="mailto:hey@traveliq.biz">hey@traveliq.biz</a>.
         </div>
       </div>
     );
@@ -161,7 +152,7 @@ const SupplierDashboardPage: React.FC = () => {
   }
 
   // Subscription / approval gate — block access until admin approves the account
-  if (profile && profile.is_approved === false) {
+  if (!profile || profile.role !== 'supplier' || profile.is_approved !== true) {
     return (
       <div className="min-h-screen flex items-center justify-center px-4 bg-gradient-to-br from-[#0a1628] via-[#0f1c2e] to-[#0a1628]">
         <div className="max-w-md w-full p-10 bg-[#0f1c2e]/80 border border-cyan-400/10 rounded-xl text-center">
@@ -172,11 +163,10 @@ const SupplierDashboardPage: React.FC = () => {
           </div>
           <h2 className="text-2xl font-bold text-white">Pending Approval</h2>
           <p className="mt-3 text-gray-300">
-            Your supplier account is awaiting approval from the TravelIQ team.
-            You'll receive an email once your account is activated and you can access your dashboard.
+            Your supplier account needs verified approval from the TravelIQ team before dashboard access. Contact us if you have already been approved.
           </p>
           <p className="mt-3 text-sm text-gray-400">
-            Questions? <a className="text-cyan-400 hover:underline" href="mailto:hello@beeancy.com">hello@beeancy.com</a>
+            Questions? <a className="text-cyan-400 hover:underline" href="mailto:hey@traveliq.biz">hey@traveliq.biz</a>
           </p>
           <button
             onClick={() => { signOut(); navigate('/'); }}
@@ -295,7 +285,7 @@ const SupplierDashboardPage: React.FC = () => {
                 <div><label className={labelClass}>Public long description (no private content)</label><textarea value={supplier.long_description ?? ''} onChange={e => setSupplier({ ...supplier, long_description: e.target.value })} rows={5} className={inputClass} /></div>
 
                 <div>
-                  <label className={labelClass}>Knowledge base (your AI's memory)</label>
+                  <label className={labelClass}>Private test knowledge base (not connected to live AI)</label>
                   <p className="text-xs text-gray-500 mt-1">Beta restriction: only use public or fictional material here. Do not upload proprietary knowledge, non-public fares/commissions, passenger details, booking records, passwords or other confidential data.</p>
                   <textarea value={supplier.knowledge_base_text ?? ''} onChange={e => setSupplier({ ...supplier, knowledge_base_text: e.target.value })} rows={10} className={inputClass} />
                 </div>
@@ -319,7 +309,7 @@ const SupplierDashboardPage: React.FC = () => {
                 </div>
 
                 <div className="flex justify-between items-center pt-4 border-t border-cyan-400/10">
-                  <Link to={`/supplier/${supplier.id}`} className="text-cyan-400 hover:underline text-sm">Preview public profile →</Link>
+                  {supplier.is_published ? <Link to={`/supplier/${supplier.id}`} className="text-cyan-400 hover:underline text-sm">View published profile →</Link> : <span className="text-gray-300 text-sm">Draft: only you and authorised admin can review. Ask <a href="mailto:hey@traveliq.biz" className="text-cyan-300 underline">TravelIQ</a> for publication approval.</span>}
                   <button type="submit" disabled={saving} className="bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold py-3 px-8 rounded-lg hover:opacity-90 disabled:opacity-50">
                     {saving ? 'Saving…' : 'Save changes'}
                   </button>
