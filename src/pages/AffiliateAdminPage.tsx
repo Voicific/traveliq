@@ -52,6 +52,8 @@ interface Introduction {
   signed_at: string | null;
   admin_notes: string | null;
   registered_at: string;
+  accepted_at: string | null;
+  protected_until: string | null;
   affiliate_name?: string;
   affiliate_email?: string;
   affiliate_tier?: string;
@@ -85,6 +87,7 @@ interface AffiliateProfile {
   commission_rate: number;
   status: string;
   accepted_at: string;
+  founding_slot: number | null;
   total_introductions?: number;
   signed_count?: number;
   annual_count?: number;
@@ -145,6 +148,7 @@ const ApplicationsTab: React.FC = () => {
   const [accepting, setAccepting] = useState<string | null>(null);
   const [trackingCode, setTrackingCode] = useState('');
   const [acceptNotes, setAcceptNotes] = useState('');
+  const [allocated, setAllocated] = useState<number | null>(null);
   const [actionMessage, setActionMessage] = useState<{ id: string; msg: string; ok: boolean } | null>(null);
 
   const load = useCallback(async () => {
@@ -156,6 +160,8 @@ const ApplicationsTab: React.FC = () => {
     if (filter !== 'all') q.eq('status', filter);
     const { data } = await q;
     setApps(data ?? []);
+    const slots = await supabase.from('founding_affiliate_allocations').select('slot',{count:'exact',head:true});
+    setAllocated(slots.error ? null : slots.count);
     setLoading(false);
   }, [filter]);
 
@@ -166,7 +172,7 @@ const ApplicationsTab: React.FC = () => {
     const { error } = await supabase.rpc('accept_affiliate_application', {
       p_application_id: app.id,
       p_tracking_code: code,
-      p_notes: null,
+      p_notes: acceptNotes.trim(),
     });
     if (error) {
       setActionMessage({ id: app.id, msg: error.message, ok: false });
@@ -194,6 +200,7 @@ const ApplicationsTab: React.FC = () => {
 
   return (
     <div>
+      <p className="mb-4 text-cyan-300 text-sm">Founding places allocated: {allocated ?? "—"} / 50. The 51st application stays pending.</p>
       {/* Filter bar */}
       <div className="flex items-center gap-2 mb-6 flex-wrap">
         {(['pending', 'approved', 'rejected', 'all'] as const).map(f => (
@@ -294,8 +301,9 @@ const ApplicationsTab: React.FC = () => {
                               className={`${inputClass} w-full mt-1`} />
                           </div>
 
+                          <label className="block text-xs text-gray-400">Signed partner agreement and eligibility verification reference<input value={acceptNotes} onChange={e=>setAcceptNotes(e.target.value)} maxLength={250} placeholder="Agreement reference; no private documents" className={inputClass+" w-full mt-1"}/></label>
                           <div className="flex gap-3">
-                            <button onClick={() => handleAccept(app)}
+                            <button disabled={acceptNotes.trim().length<8 || allocated===50} onClick={() => handleAccept(app)}
                               className="flex items-center gap-2 px-4 py-2 text-sm font-semibold bg-green-500/20 text-green-300 border border-green-500/30 rounded-lg hover:bg-green-500/30 transition-colors">
                               <CheckCircle2 className="w-4 h-4" strokeWidth={1.5} /> Confirm Accept
                             </button>
@@ -339,6 +347,7 @@ const IntroductionsTab: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ id: string; msg: string; ok: boolean } | null>(null);
 
+  const [protectionRefs,setProtectionRefs] = useState<Record<string,string>>({});
   const load = useCallback(async () => {
     setLoading(true);
     // Fetch introductions joined with affiliate name/email/tier
@@ -361,6 +370,14 @@ const IntroductionsTab: React.FC = () => {
   }, [statusFilter]);
 
   useEffect(() => { load(); }, [load]);
+
+  const recordProtection = async (intro:Introduction,extend:boolean) => {
+    setSaving(true);
+    const {error}=await supabase.rpc(extend ? "extend_founding_referral" : "accept_founding_referral",{p_id:intro.id,p_reference:protectionRefs[intro.id]?.trim()});
+    setSaving(false);
+    setMessage({id:intro.id,msg:error?error.message:extend?"Written extension recorded.":"Written acceptance recorded. No email was sent.",ok:!error});
+    if(!error){setProtectionRefs(p=>({...p,[intro.id]:""}));load();}
+  };
 
   const handleSave = async (intro: Introduction) => {
     setSaving(true);
@@ -447,6 +464,8 @@ const IntroductionsTab: React.FC = () => {
                     </div>
                     <div className="text-xs text-gray-500 mt-0.5">
                       Registered {fmtDate(intro.registered_at)}
+                      {intro.accepted_at ? " · Written acceptance "+fmtDate(intro.accepted_at) : " · Awaiting written acceptance"}
+                      {intro.protected_until ? " · Protected until "+fmtDate(intro.protected_until) : ""}
                       {intro.signed_at ? ` · Signed ${fmtDate(intro.signed_at)}` : ''}
                       {intro.subscription_value ? ` · ${fmt(intro.subscription_value)}/year` : ''}
                     </div>
@@ -462,6 +481,14 @@ const IntroductionsTab: React.FC = () => {
                   </button>
                 </div>
 
+                {['registered','contacted','demo_scheduled','demo_done','proposal_sent'].includes(intro.status) && <div className="flex flex-wrap gap-2 items-center mt-3">
+                  <label className="text-xs text-gray-400">Written {intro.accepted_at?'extension':'acceptance'} reference
+                    <input value={protectionRefs[intro.id]??''} onChange={e=>setProtectionRefs(p=>({...p,[intro.id]:e.target.value}))} maxLength={250} className={inputClass+' block w-full'} placeholder="Record only after written confirmation"/>
+                  </label>
+                  <button type="button" disabled={saving||(protectionRefs[intro.id]?.trim().length??0)<8} onClick={()=>recordProtection(intro,!!intro.accepted_at)} className="px-3 py-2 text-xs rounded bg-cyan-600 text-white">{intro.accepted_at?'Record extension':'Record written acceptance'}</button>
+                  <p className="text-xs text-gray-400 w-full">Verify eligibility and existing opportunities before accepting. Recording does not send an email.</p>
+                </div>}
+                {message?.id===intro.id && editing!==intro.id && <p role="status" className={message.ok?"text-cyan-300 text-xs":"text-red-400 text-xs"}>{message.msg}</p>}
                 {/* Edit panel */}
                 {editing === intro.id && (
                   <div className="mt-3 bg-[#0a1628]/60 border border-cyan-400/10 rounded-lg p-4 space-y-4">
@@ -681,18 +708,6 @@ const AffiliatesTab: React.FC = () => {
     })();
   }, []);
 
-  const updateTier = async (affiliateId: string, tier: string) => {
-    const rateMap: Record<string, number> = { standard: 20, growth: 20, strategic: 20 };
-    await supabase.from('affiliate_profiles').update({
-      tier,
-      commission_rate: rateMap[tier] ?? 20,
-    }).eq('id', affiliateId);
-    setAffiliates(prev => prev.map(a => a.id === affiliateId
-      ? { ...a, tier, commission_rate: rateMap[tier] ?? 20 }
-      : a
-    ));
-  };
-
   return (
     <div>
       {loading ? (
@@ -707,11 +722,7 @@ const AffiliatesTab: React.FC = () => {
                 <div className="flex-1">
                   <div className="flex items-center gap-2 flex-wrap mb-1">
                     <span className="font-semibold text-white">{(a as AffiliateProfile & {full_name?:string}).full_name || (a.first_name+' '+a.last_name)}</span>
-                    <Badge className={
-                      a.tier === 'strategic' ? 'bg-blue-900/40 text-blue-300' :
-                      a.tier === 'growth' ? 'bg-cyan-900/40 text-cyan-300' :
-                      'bg-gray-700/40 text-gray-300'
-                    }>{a.tier} · {a.commission_rate}%</Badge>
+                    <Badge className="bg-cyan-400/10 text-cyan-300">{a.founding_slot ? `Founding ${a.founding_slot}/50 · 20%` : 'Legacy profile · review required'}</Badge>
                     <Badge className={(a as AffiliateProfile & {affiliate_status?:string}).affiliate_status === 'active' ? 'bg-green-900/30 text-green-400' : 'bg-red-900/30 text-red-400'}>
                       {(a as AffiliateProfile & {affiliate_status?:string}).affiliate_status}
                     </Badge>
@@ -726,16 +737,7 @@ const AffiliatesTab: React.FC = () => {
                     <span className="text-gray-400">Pending: <span className="text-amber-300 font-semibold">{fmt(a.commission_pending)}</span></span>
                   </div>
                 </div>
-                <div>
-                  <label className="text-xs text-gray-500 block mb-1">Tier</label>
-                  <select value={a.tier}
-                    onChange={e => updateTier(a.id, e.target.value)}
-                    className={`${inputClass} text-xs`}>
-                    <option value="standard">Standard (20%)</option>
-                    <option value="growth">Growth (20%)</option>
-                    <option value="strategic">Strategic (20%)</option>
-                  </select>
-                </div>
+
               </div>
             </div>
           ))}

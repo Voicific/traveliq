@@ -387,7 +387,7 @@ const DashboardSection: React.FC<{affiliateId:string|null}> = ({affiliateId}) =>
         </div>
       </Card>
 
-      <Card><h3 className="text-lg font-bold text-white">Your commission: 20%</h3>
+      <Card><h3 className="text-lg font-bold text-white">Your founding commission: 20%</h3>
       <p className="text-gray-300 mt-2">Flat 20% of eligible net monthly and annual subscription receipts, excluding VAT and refunds. After a 30-day hold, planned payouts run monthly once cleared unpaid earnings reach £50. Smaller balances carry forward. Payout preparation is internal only; actual transfers remain disabled in this review.</p>
       {earningsError&&<p role="alert">{earningsError}</p>}<p className="mt-3 text-xs">Original receipt commission amounts below, before refund adjustments. Use the reconciled balance summary for preparation.</p>
       <ul className="mt-4 space-y-2">{payments.map(p=><li key={p.id}>{p.period_label} · £{Number(p.commission_amount).toFixed(2)} · {p.status}</li>)}</ul></Card>
@@ -615,6 +615,8 @@ interface IntroductionRow {
   status: string;
   subscription_type: string | null;
   registered_at: string;
+  accepted_at: string|null;
+  protected_until: string|null;
 }
 
 const STATUS_LABELS: Record<string, { label: string; color: string }> = {
@@ -645,7 +647,7 @@ const LinksSection: React.FC<LinksSectionProps> = ({ affiliateId, trackingCode }
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const affiliateLink = trackingCode
-    ? `https://traveliq.biz/ref/${encodeURIComponent(trackingCode)}`
+    ? `${window.location.origin}/ref/${encodeURIComponent(trackingCode)}`
     : 'Referral link unavailable';
 
   const copy = () => {
@@ -660,7 +662,7 @@ const LinksSection: React.FC<LinksSectionProps> = ({ affiliateId, trackingCode }
     (async () => {
       const { data } = await supabase
         .from('affiliate_introductions')
-        .select('id,supplier_company,contact_name,contact_email,supplier_type,status,subscription_type,registered_at')
+        .select('id,supplier_company,contact_name,contact_email,supplier_type,status,subscription_type,registered_at,accepted_at,protected_until')
         .eq('affiliate_id', affiliateId)
         .order('registered_at', { ascending: false });
       setIntroductions(data ?? []);
@@ -693,7 +695,7 @@ const LinksSection: React.FC<LinksSectionProps> = ({ affiliateId, trackingCode }
       <Card>
         <h3 className="text-lg font-bold text-white mb-2">Your Affiliate Tracking Link</h3>
         <p className="text-sm text-gray-400 mb-4">
-          Use this in emails, LinkedIn posts, and conversations. Suppliers can register their introduction through this link; TravelIQ verifies attribution before any commission is earned.
+          Use this in emails, LinkedIn posts, and conversations. Suppliers can register their introduction through this link; TravelIQ confirms the referral in writing; accepted introductions are protected for 180 days, extendable if discussions are ongoing.
         </p>
         <div className="flex items-center gap-3 bg-[#0a1628]/60 border border-cyan-400/20 rounded-lg px-4 py-3">
           <code className="text-cyan-300 text-sm flex-1 truncate">{affiliateLink}</code>
@@ -726,6 +728,7 @@ const LinksSection: React.FC<LinksSectionProps> = ({ affiliateId, trackingCode }
                   <th className="text-left pb-2 font-medium">Contact</th>
                   <th className="text-left pb-2 font-medium">Type</th>
                   <th className="text-left pb-2 font-medium">Status</th>
+                  <th className="text-left pb-2 font-medium">Protection</th>
                   <th className="text-left pb-2 font-medium">Sub</th>
                 </tr>
               </thead>
@@ -740,6 +743,7 @@ const LinksSection: React.FC<LinksSectionProps> = ({ affiliateId, trackingCode }
                         {STATUS_LABELS[intro.status]?.label ?? intro.status}
                       </span>
                     </td>
+                    <td className="py-2.5 pr-4 text-xs text-gray-300">{intro.status==='signed'?'Converted; recurring eligibility':intro.protected_until?(new Date(intro.protected_until)>new Date()?'Until '+new Date(intro.protected_until).toLocaleDateString('en-GB'):'Protection expired'):'Awaiting written acceptance'}</td>
                     <td className="py-2.5 text-xs text-gray-500">
                       {intro.subscription_type === 'annual'
                         ? <span className="text-cyan-400 font-semibold">Annual</span>
@@ -759,11 +763,11 @@ const LinksSection: React.FC<LinksSectionProps> = ({ affiliateId, trackingCode }
       <Card>
         <h3 className="text-lg font-bold text-white mb-2">Register an Introduction</h3>
         <p className="text-sm text-gray-400 mb-4">
-          Register a supplier introduction for eligibility review. Only provide contact details you have permission to share.
+          Register a supplier introduction for eligibility review. Only provide contact details you have permission to share. Wait for written acceptance before formally introducing the supplier.
         </p>
         {submitSuccess && (
           <div className="mb-4 p-3 rounded-lg bg-cyan-400/10 border border-cyan-400/20 text-cyan-300 text-sm">
-            Introduction registered. The TravelIQ team will follow up with the supplier directly.
+            Introduction registered for review. Wait for written acceptance before making the formal introduction.
           </div>
         )}
         <form className="space-y-4" onSubmit={handleSubmit}>
@@ -891,7 +895,7 @@ const SupportSection: React.FC = () => (
           },
           {
             q: 'What if a supplier I introduced already knows TravelIQ?',
-            a: 'Attribution is reviewed; first valid eligible introduction wins. Existing opportunities, duplicates and self-referrals are excluded.',
+            a: 'The first eligible introduction is protected for 180 days from written acceptance. Request an extension before expiry if discussions continue. Existing opportunities, duplicates and self-referrals are excluded.',
           },
           {
             q: 'Can I introduce multiple contacts at the same company?',
@@ -931,6 +935,7 @@ interface AffiliateProfile {
   tracking_code: string;
   tier: string;
   commission_rate: number;
+  founding_slot: number | null;
   status: string;
 }
 
@@ -954,7 +959,7 @@ const AffiliateHubPage: React.FC = () => {
       await supabase.rpc('claim_affiliate_profile');
       const { data } = await supabase
         .from('affiliate_profiles')
-        .select('id,first_name,last_name,email,tracking_code,tier,commission_rate,status')
+        .select('id,first_name,last_name,email,tracking_code,tier,commission_rate,status,founding_slot')
         .eq('user_id', user.id)
         .single();
       setProfile(data ?? null);
@@ -986,7 +991,7 @@ const AffiliateHubPage: React.FC = () => {
     );
   }
 
-  if (!profile || profile.status !== 'active') {
+  if (!profile || profile.status !== 'active' || !profile.founding_slot) {
     return (
       <div className="min-h-screen bg-[#0a1628] flex items-center justify-center px-4">
         <div className="max-w-md text-center">
@@ -1008,6 +1013,7 @@ const AffiliateHubPage: React.FC = () => {
         <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:min-h-screen bg-[#0a1628] border-r border-cyan-400/10 p-6 gap-2 sticky top-0">
           <div className="mb-6">
             <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Affiliate Hub</p>
+            <p className="text-xs text-cyan-300 mb-2">Founding partner {profile.founding_slot} / 50 · 20%</p>
             <p className="text-sm text-gray-400">Logged in as</p>
             <p className="text-sm text-white font-semibold truncate">{user?.email ?? 'Partner'}</p>
           </div>

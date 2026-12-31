@@ -39,7 +39,7 @@ await bad(()=>asUser(users[0],"update programme_activation set is_open=true"),'r
 await asUser(a,"select set_programme_activation('beta',true,'founding-v1','TEST ONLY: synthetic beta approval')");
 if((await flags()).beta!==true||(await flags()).affiliate!==false)throw Error('Flags not independent');
 await closed(()=>asUser(users[0],"select submit_supplier_referral('CODE','Company','Name','hotel')"),'affiliate referral still closed while beta open');
-const rawApplication="insert into affiliate_applications(first_name,last_name,email,country,role,experience,terms_version) values('Synthetic','Tester','test@example.invalid','UK','Agent','Synthetic','founding-v1')";
+const rawApplication="insert into affiliate_applications(first_name,last_name,email,country,role,experience,terms_version) values('Synthetic','Tester','test@example.invalid','UK','Agent','Synthetic','founding-v2')";
 await db.exec("set role anon");try{await db.query("select set_config('request.jwt.claim.sub','',false)");await closed(()=>db.query(rawApplication),'anonymous raw affiliate application closed');}finally{await db.exec('reset role')};
 for(const u of users)await asUser(u,"select apply_founding_beta('Tester','Agency','Agent','UK','Amazon',false,true)");
 const rows=(await db.query('select id,user_id from beta_applications order by created_at')).rows;
@@ -57,16 +57,16 @@ console.log('PASS beta workflow and RLS');
 await asUser(a,"select set_programme_activation('beta',false,null,'TEST ONLY: close beta')");
 await closed(()=>asUser(a,"select manage_beta($1,'select')",[rows[5].id]),'beta admin cannot allocate after closure');
 await closed(()=>asUser(users[2],"select submit_beta_feedback('{}')"),'beta feedback cannot submit after closure');
-await asUser(a,"select set_programme_activation('affiliate',true,'founding-v1','TEST ONLY: synthetic affiliate approval')");
+await asUser(a,"select set_programme_activation('affiliate',true,'founding-v2','TEST ONLY: synthetic affiliate approval')");
 if((await flags()).beta!==false||(await flags()).affiliate!==true)throw Error('Affiliate activation reopens beta');
 
 let perms=(await db.query("select has_function_privilege('anon','public.accept_affiliate_application(uuid,text,text)','execute') as anon_accept,has_function_privilege('anon','public.record_affiliate_commission(uuid,text,text,numeric,date)','execute') as anon_record,has_function_privilege('authenticated','public.record_affiliate_commission(uuid,text,text,numeric,date)','execute') as auth_record")).rows;
 console.log(perms); if(Object.values(perms[0]).some(Boolean))throw Error('Legacy function still public');
 const aff=users[1], supplier=users[2], other=users[3];
 const em=(await db.query('select email from auth.users where id=$1',[aff])).rows[0].email;
-const appl=(await db.query("insert into affiliate_applications(first_name,last_name,email,country,role,experience,terms_version) values('Test','Affiliate',$1,'UK','Agent','Synthetic','founding-v1') returning id",[em])).rows[0].id;
-await bad(()=>asUser(other,"select accept_affiliate_application($1,'TEST-001',null)",[appl]),'nonadmin affiliate acceptance');
-await asUser(a,"select accept_affiliate_application($1,'TEST-001',null)",[appl]);
+const appl=(await db.query("insert into affiliate_applications(first_name,last_name,email,country,role,experience,terms_version) values('Test','Affiliate',$1,'UK','Agent','Synthetic','founding-v2') returning id",[em])).rows[0].id;
+await bad(()=>asUser(other,"select accept_affiliate_application($1,'TEST-001','QA signed agreement')",[appl]),'nonadmin affiliate acceptance');
+await asUser(a,"select accept_affiliate_application($1,'TEST-001','QA signed agreement')",[appl]);
 await asUser(other,"select claim_affiliate_profile()");
 const others=(await asUser(other,'select id from affiliate_profiles')).rows;
 if(others.length)throw Error('Mismatched affiliate claimed');
@@ -83,6 +83,8 @@ await bad(()=>asUser(other,"select submit_supplier_referral('TEST-001',' company
 await bad(()=>asUser(aff,"insert into affiliate_introductions(affiliate_id,supplier_company,contact_name,contact_email,supplier_type) values($1,'COMPANY','Duplicate','duplicate@example.invalid','hotel')",[profile.id]),'legacy duplicate supplier claim');
 const intro=(await asUser(a,'select id from affiliate_introductions')).rows[0].id;
 await bad(()=>asUser(a,"select record_confirmed_affiliate_payment($1,'receipt1',299,now())",[intro]),'unsigned receipt');
+await bad(()=>asUser(a,"update affiliate_introductions set status='signed',subscription_type='monthly' where id=$1",[intro]),"unaccepted cannot sign");
+await asUser(a,"select accept_founding_referral($1,'QA written acceptance')",[intro]);
 await asUser(a,"update affiliate_introductions set status='signed',subscription_type='monthly' where id=$1",[intro]);
 await bad(()=>asUser(other,"select record_confirmed_affiliate_payment($1,'receipt1',299,now())",[intro]),'nonadmin receipt');
 const pay=(await asUser(a,"select record_confirmed_affiliate_payment($1,'receipt1',299,now()) as id",[intro])).rows[0].id;

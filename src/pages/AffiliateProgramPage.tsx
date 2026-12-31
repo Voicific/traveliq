@@ -35,7 +35,7 @@ const inputClass = "mt-1 w-full px-4 py-3 text-white bg-[#0a1628]/80 border bord
 const selectClass = "mt-1 w-full px-4 py-3 text-white bg-[#0a1628]/80 border border-cyan-400/20 rounded-lg focus:ring-2 focus:ring-cyan-400 focus:border-cyan-400 outline-none transition-all";
 const labelClass = "block text-sm font-medium text-gray-300";
 
-const TIERS = [{tag:'Affiliate Partner',tagColor:'bg-cyan-400/20 text-cyan-300',rate:'20%',subtitle:'From your first eligible payment',perks:['Free to join','Unique tracking link','Recurring monthly or annual payment commission','TravelIQ handles supplier demos and contracts'],unlock:'Subject to approval and programme terms',featured:false}];
+const TIERS = [{tag:'Founding 50 Partner',tagColor:'bg-cyan-400/20 text-cyan-300',rate:'20%',subtitle:'From your first eligible payment',perks:['Free to join','Unique tracking link','Recurring monthly or annual payment commission','TravelIQ handles supplier demos and contracts'],unlock:'First 50 approved partners only; later terms to be announced',featured:false}];
 
 /**
  * PROFILES — sector cards in the "Who to target" section.
@@ -108,12 +108,12 @@ const INCOME_FEATURES = [
   {
     iconName: 'recurring' as const,
     label: 'Recurring payments',
-    desc: 'As long as the supplier is active, you keep earning — no extra work required.',
+    desc: '20% on eligible payments while the attributed supplier continues subscribing and the affiliate remains eligible.',
   },
   {
     iconName: 'attribution' as const,
     label: 'Verified attribution',
-    desc: 'Register an introduction for review; duplicate and existing opportunities are excluded.',
+    desc: 'Written acceptance protects a valid introduction for 180 days, extendable for ongoing discussions.',
   },
   {
     iconName: 'growth' as const,
@@ -145,11 +145,11 @@ const FAQS = [
   },
   {
     q: 'How long is the attribution window?',
-    a: "Once you introduce a supplier — whether by email introduction, your tracking link, or a verbal referral registered with the TravelIQ team — TravelIQ reviews the introduction for eligibility. Valid attribution continues while the supplier and affiliate remain eligible.",
+    a: "Register the introduction before a formal handover. Once TravelIQ confirms acceptance in writing, the referral is protected for 180 days. An extension can be agreed in writing if discussions are ongoing. Once an eligible subscription is signed in the protection window, recurring commission continues separately while eligible.",
   },
   {
     q: "What if a supplier I introduce doesn't convert straight away?",
-    a: "That's completely normal in B2B sales. Register your introduction for review. Commission applies only when a validly attributed supplier makes eligible subscription payments.",
+    a: "That's completely normal in B2B sales. Register it for written acceptance. If talks are still active as the 180 days approach, request an extension. Commission applies only to eligible subscription payments, not introductions alone.",
   },
   {
     q: 'Is there a cost to join the affiliate programme?',
@@ -236,7 +236,7 @@ const AffiliateProgramPage: React.FC = () => {
           methods: form.methods,
           notes: form.notes || null,
           status: 'pending',
-          terms_version: 'founding-v1',
+          terms_version: 'founding-v2',
         });
       if (error) throw error;
       setSubmitted(true);
@@ -258,14 +258,14 @@ const AffiliateProgramPage: React.FC = () => {
           {/* Badge — decorative ✦ glyph kept intentionally; it is punctuation, not an emoji */}
           <div className="inline-flex items-center gap-2 bg-cyan-400/10 border border-cyan-400/30 text-cyan-300 text-xs font-semibold px-4 py-1.5 rounded-full mb-6 tracking-widest uppercase">
             <SparkleIcon size={12} className="text-cyan-400" />
-            Affiliate Partner Programme
+            Founding 50 Affiliate Programme
           </div>
           <h1 className="text-4xl sm:text-6xl font-extrabold font-heading text-white leading-tight">
             Earn by introducing suppliers to{' '}
             <span className="bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent">the future of the travel trade</span>
           </h1>
           <p className="mt-6 max-w-3xl mx-auto text-lg sm:text-xl text-white/70 leading-relaxed font-light">
-            TravelIQ is developing AI supplier support for UK and European travel agents. Eligible introductions may earn recurring commission once the programme and supplier service are approved for launch. Current review is not a live supplier service.
+            TravelIQ is developing AI supplier support for UK and European travel agents. Our first 50 approved partners can lock in 20% recurring commission from their first eligible paying supplier, once approved for launch. Current review is not a live supplier service.
           </p>
           <button
             onClick={() => document.getElementById('apply')?.scrollIntoView({ behavior: 'smooth' })}
@@ -277,7 +277,7 @@ const AffiliateProgramPage: React.FC = () => {
             {[
               { num: '20%', label: 'Recurring commission' },
               { num: '£50', label: 'Planned payout minimum' },
-              { num: 'Recurring', label: 'Commission structure' },
+              { num: '50', label: 'Founding places' },
               { num: '30 days', label: 'Verification hold' },
             ].map(s => (
               <div key={s.label} className="text-center">
@@ -319,7 +319,7 @@ const AffiliateProgramPage: React.FC = () => {
           <p className="text-xs font-semibold tracking-widest text-cyan-400 uppercase mb-3">Commission structure</p>
           <h2 className="text-3xl font-extrabold font-heading text-white mb-4">20% from your first eligible payment</h2>
           <p className="text-gray-300 max-w-2xl mb-12 font-light leading-relaxed">
-            Earn a flat 20% of eligible monthly or annual supplier subscription payments actually received, excluding VAT and refunds, while the supplier and affiliate remain eligible. No self-referrals or duplicate claims.
+            The first 50 approved partners retain a flat 20% of eligible net monthly or annual supplier subscription payments, excluding VAT, refunds and non-subscription fees, while the supplier and affiliate remain eligible. No self-referrals or duplicate claims. Application alone does not reserve a place. Later offers will be announced separately.
           </p>
           <div className="grid gap-5 max-w-lg">
             {TIERS.map(tier => (

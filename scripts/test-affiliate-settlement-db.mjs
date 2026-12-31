@@ -17,14 +17,15 @@ const as=async(role,id,sql,args=[])=>{await db.exec('set role '+role);try{await 
 const u=(id,sql,args=[])=>as('authenticated',id,sql,args);
 const deny=async(fn,label,match)=>{try{await fn();throw Error('NOT DENIED '+label)}catch(e){if(e.message.startsWith('NOT DENIED')||(match&&!e.message.includes(match)))throw e;console.log('PASS denied',label)}};
 await deny(()=>u(admin,"select prepare_affiliate_payout(gen_random_uuid(),current_date)"),'closed settlement','Programme is not open');
-await u(admin,"select set_programme_activation('affiliate',true,'founding-v1','TEST ONLY synthetic owner approval')");
+await u(admin,"select set_programme_activation('affiliate',true,'founding-v2','TEST ONLY synthetic owner approval')");
 async function partner(uid,email,code,supplier,company){
- const app=(await db.query("insert into affiliate_applications(first_name,last_name,email,country,role,experience,terms_version) values('Test','Affiliate',$1,'UK','Agent','Synthetic','founding-v1') returning id",[email+'@example.invalid'])).rows[0].id;
- const aff=(await u(admin,"select accept_affiliate_application($1,$2,null) as id",[app,code])).rows[0].id;
+ const app=(await db.query("insert into affiliate_applications(first_name,last_name,email,country,role,experience,terms_version) values('Test','Affiliate',$1,'UK','Agent','Synthetic','founding-v2') returning id",[email+'@example.invalid'])).rows[0].id;
+ const aff=(await u(admin,"select accept_affiliate_application($1,$2,'QA signed agreement') as id",[app,code])).rows[0].id;
  await u(uid,"select claim_affiliate_profile()");
  assert.equal((await u(uid,'select id from affiliate_profiles')).rows[0].id,aff);
  await u(supplier,"select submit_supplier_referral($1,$2,'Contact','hotel')",[code,company]);
  const intro=(await u(admin,"select id from affiliate_introductions where affiliate_id=$1",[aff])).rows[0].id;
+ await u(admin,"select accept_founding_referral($1,'QA written acceptance')",[intro]);
  await u(admin,"update affiliate_introductions set status='signed',subscription_type='monthly' where id=$1",[intro]);return [aff,intro];
 }
 const [aa,ia]=await partner(alice,'alice','ALICE-01',supplier1,'Company A');
