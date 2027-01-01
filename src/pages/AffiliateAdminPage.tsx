@@ -58,6 +58,7 @@ interface Introduction {
   affiliate_email?: string;
   affiliate_tier?: string;
   commission_rate?: number;
+  affiliate_referral_events?: {event_type:string;occurred_at:string;recorded_at:string;evidence_reference:string}[];
 }
 
 interface CommissionRow {
@@ -348,12 +349,15 @@ const IntroductionsTab: React.FC = () => {
   const [message, setMessage] = useState<{ id: string; msg: string; ok: boolean } | null>(null);
 
   const [protectionRefs,setProtectionRefs] = useState<Record<string,string>>({});
+  const [protectionTimes,setProtectionTimes] = useState<Record<string,string>>({});
+  const [signatureTime,setSignatureTime] = useState('');
+  const [signatureRef,setSignatureRef] = useState('');
   const load = useCallback(async () => {
     setLoading(true);
     // Fetch introductions joined with affiliate name/email/tier
     const { data: introData } = await supabase
       .from('affiliate_introductions')
-      .select('*, affiliate_profiles(first_name, last_name, email, tier, commission_rate)')
+      .select('*, affiliate_profiles(first_name, last_name, email, tier, commission_rate), affiliate_referral_events(event_type, occurred_at, recorded_at, evidence_reference)')
       .order('registered_at', { ascending: false });
 
     const rows: Introduction[] = (introData ?? []).map((r: any) => ({
@@ -373,10 +377,10 @@ const IntroductionsTab: React.FC = () => {
 
   const recordProtection = async (intro:Introduction,extend:boolean) => {
     setSaving(true);
-    const {error}=await supabase.rpc(extend ? "extend_founding_referral" : "accept_founding_referral",{p_id:intro.id,p_reference:protectionRefs[intro.id]?.trim()});
+    const {error}=await supabase.rpc(extend ? "extend_founding_referral" : "accept_founding_referral",{p_id:intro.id,p_reference:protectionRefs[intro.id]?.trim(),p_occurred_at:new Date(protectionTimes[intro.id]).toISOString()});
     setSaving(false);
     setMessage({id:intro.id,msg:error?error.message:extend?"Written extension recorded.":"Written acceptance recorded. No email was sent.",ok:!error});
-    if(!error){setProtectionRefs(p=>({...p,[intro.id]:""}));load();}
+    if(!error){setProtectionRefs(p=>({...p,[intro.id]:""}));setProtectionTimes(p=>({...p,[intro.id]:""}));load();}
   };
 
   const handleSave = async (intro: Introduction) => {
@@ -387,14 +391,15 @@ const IntroductionsTab: React.FC = () => {
       subscription_value: editData.subscription_value ?? intro.subscription_value,
       admin_notes: null,
     };
-    if (update.status === 'signed' && !intro.signed_at) {
-      update.signed_at = new Date().toISOString();
+    const newSignature=update.status === 'signed' && intro.status !== 'signed';
+    if(newSignature && (!signatureTime || signatureRef.trim().length<8 || !update.subscription_type)){
+      setSaving(false);
+      setMessage({id:intro.id,msg:'Enter the actual contract signature date/time, evidence reference and subscription type.',ok:false});
+      return;
     }
-
-    const { error } = await supabase
-      .from('affiliate_introductions')
-      .update(update)
-      .eq('id', intro.id);
+    const {error}=newSignature
+      ? await supabase.rpc('record_founding_signature',{p_id:intro.id,p_reference:signatureRef.trim(),p_occurred_at:new Date(signatureTime).toISOString(),p_subscription_type:update.subscription_type,p_subscription_value:update.subscription_value})
+      : await supabase.from('affiliate_introductions').update(update).eq('id',intro.id);
 
     setSaving(false);
     if (error) {
@@ -466,6 +471,8 @@ const IntroductionsTab: React.FC = () => {
                       Registered {fmtDate(intro.registered_at)}
                       {intro.accepted_at ? " · Written acceptance "+fmtDate(intro.accepted_at) : " · Awaiting written acceptance"}
                       {intro.protected_until ? " · Protected until "+fmtDate(intro.protected_until) : ""}
+                      {intro.protected_until && !['signed','lost','duplicate'].includes(intro.status) && Date.parse(intro.protected_until)-Date.now()<14*864e5 &&
+                        <span className="ml-2 text-amber-300">{Date.parse(intro.protected_until)<Date.now()?'Protection expired; review evidence before closing':'Protection expires within 14 days'}</span>}
                       {intro.signed_at ? ` · Signed ${fmtDate(intro.signed_at)}` : ''}
                       {intro.subscription_value ? ` · ${fmt(intro.subscription_value)}/year` : ''}
                     </div>
@@ -473,7 +480,7 @@ const IntroductionsTab: React.FC = () => {
                   <button
                     onClick={() => {
                       if (editing === intro.id) { setEditing(null); setEditData({}); }
-                      else { setEditing(intro.id); setEditData({ status: intro.status, subscription_type: intro.subscription_type, subscription_value: intro.subscription_value, admin_notes: intro.admin_notes }); }
+                      else { setEditing(intro.id); setSignatureTime(''); setSignatureRef(''); setEditData({ status: intro.status, subscription_type: intro.subscription_type, subscription_value: intro.subscription_value, admin_notes: intro.admin_notes }); }
                     }}
                     className="text-xs px-3 py-1.5 rounded-lg bg-cyan-400/10 text-cyan-300 border border-cyan-400/20 hover:bg-cyan-400/20 transition-colors shrink-0"
                   >
@@ -485,9 +492,17 @@ const IntroductionsTab: React.FC = () => {
                   <label className="text-xs text-gray-400">Written {intro.accepted_at?'extension':'acceptance'} reference
                     <input value={protectionRefs[intro.id]??''} onChange={e=>setProtectionRefs(p=>({...p,[intro.id]:e.target.value}))} maxLength={250} className={inputClass+' block w-full'} placeholder="Record only after written confirmation"/>
                   </label>
-                  <button type="button" disabled={saving||(protectionRefs[intro.id]?.trim().length??0)<8} onClick={()=>recordProtection(intro,!!intro.accepted_at)} className="px-3 py-2 text-xs rounded bg-cyan-600 text-white">{intro.accepted_at?'Record extension':'Record written acceptance'}</button>
-                  <p className="text-xs text-gray-400 w-full">Verify eligibility and existing opportunities before accepting. Recording does not send an email.</p>
+                  <label className="text-xs text-gray-400">Actual written {intro.accepted_at?'extension':'acceptance'} time (local time)
+                    <input type="datetime-local" step="1" value={protectionTimes[intro.id]??''} onChange={e=>setProtectionTimes(p=>({...p,[intro.id]:e.target.value}))} className={inputClass+' block w-full'}/>
+                  </label>
+                  <button type="button" disabled={saving||!protectionTimes[intro.id]||(protectionRefs[intro.id]?.trim().length??0)<8} onClick={()=>recordProtection(intro,!!intro.accepted_at)} className="px-3 py-2 text-xs rounded bg-cyan-600 text-white">{intro.accepted_at?'Record extension':'Record written acceptance'}</button>
+                  <p className="text-xs text-gray-400 w-full">Use the actual written confirmation time, even when recording it later, and an internal evidence reference. Verify eligibility and existing opportunities before accepting. Recording does not send an email.</p>
                 </div>}
+                {!!intro.affiliate_referral_events?.length && <details className="mt-2 text-xs text-gray-400">
+                  <summary className="cursor-pointer text-cyan-300">Written referral audit history</summary>
+                  <ul className="mt-2 space-y-1">{[...intro.affiliate_referral_events].sort((a,b)=>Date.parse(a.recorded_at)-Date.parse(b.recorded_at)).map(event=>
+                    <li key={event.event_type+event.recorded_at}>{event.event_type} · occurred {new Date(event.occurred_at).toLocaleString()} · recorded {new Date(event.recorded_at).toLocaleString()} · Ref: {event.evidence_reference}</li>)}</ul>
+                </details>}
                 {message?.id===intro.id && editing!==intro.id && <p role="status" className={message.ok?"text-cyan-300 text-xs":"text-red-400 text-xs"}>{message.msg}</p>}
                 {/* Edit panel */}
                 {editing === intro.id && (
@@ -532,6 +547,17 @@ const IntroductionsTab: React.FC = () => {
                       </div>
                     </div>
 
+                    {editData.status === 'signed' && intro.status !== 'signed' && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label className="text-xs text-gray-400">Actual contract signature time (local time)
+                          <input type="datetime-local" step="1" value={signatureTime} onChange={e=>setSignatureTime(e.target.value)} className={inputClass+' block w-full'} />
+                        </label>
+                        <label className="text-xs text-gray-400">Signed contract evidence reference
+                          <input value={signatureRef} onChange={e=>setSignatureRef(e.target.value)} maxLength={250} placeholder="Internal approved contract reference" className={inputClass+' block w-full'}/>
+                        </label>
+                        <p className="text-xs text-gray-400 sm:col-span-2">Enter the actual signature time, even if recording it later. The reference is for internal audit; do not paste the contract or personal details.</p>
+                      </div>
+                    )}
                     {(editData.status === 'signed') && (
                       <div className="flex items-start gap-2 bg-green-900/20 border border-green-500/20 rounded-lg p-3">
                         <AlertCircle className="w-4 h-4 text-green-400 shrink-0 mt-0.5" strokeWidth={1.5} />

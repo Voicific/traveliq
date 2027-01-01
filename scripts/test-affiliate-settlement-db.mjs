@@ -25,8 +25,8 @@ async function partner(uid,email,code,supplier,company){
  assert.equal((await u(uid,'select id from affiliate_profiles')).rows[0].id,aff);
  await u(supplier,"select submit_supplier_referral($1,$2,'Contact','hotel')",[code,company]);
  const intro=(await u(admin,"select id from affiliate_introductions where affiliate_id=$1",[aff])).rows[0].id;
- await u(admin,"select accept_founding_referral($1,'QA written acceptance')",[intro]);
- await u(admin,"update affiliate_introductions set status='signed',subscription_type='monthly' where id=$1",[intro]);return [aff,intro];
+ await u(admin,"select accept_founding_referral($1,'QA written acceptance',now())",[intro]);
+ await u(admin,"select record_founding_signature($1,'QA signed contract',now(),'monthly',null)",[intro]);return [aff,intro];
 }
 const [aa,ia]=await partner(alice,'alice','ALICE-01',supplier1,'Company A');
 const [bb,ib]=await partner(bob,'bob','BOB-001',supplier2,'Company B');

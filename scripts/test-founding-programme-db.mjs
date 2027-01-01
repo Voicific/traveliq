@@ -84,8 +84,8 @@ await bad(()=>asUser(aff,"insert into affiliate_introductions(affiliate_id,suppl
 const intro=(await asUser(a,'select id from affiliate_introductions')).rows[0].id;
 await bad(()=>asUser(a,"select record_confirmed_affiliate_payment($1,'receipt1',299,now())",[intro]),'unsigned receipt');
 await bad(()=>asUser(a,"update affiliate_introductions set status='signed',subscription_type='monthly' where id=$1",[intro]),"unaccepted cannot sign");
-await asUser(a,"select accept_founding_referral($1,'QA written acceptance')",[intro]);
-await asUser(a,"update affiliate_introductions set status='signed',subscription_type='monthly' where id=$1",[intro]);
+await asUser(a,"select accept_founding_referral($1,'QA written acceptance',now())",[intro]);
+await asUser(a,"select record_founding_signature($1,'QA signed contract',now(),'monthly',null)",[intro]);
 await bad(()=>asUser(other,"select record_confirmed_affiliate_payment($1,'receipt1',299,now())",[intro]),'nonadmin receipt');
 const pay=(await asUser(a,"select record_confirmed_affiliate_payment($1,'receipt1',299,now()) as id",[intro])).rows[0].id;
 await bad(()=>asUser(a,"select record_confirmed_affiliate_payment($1,'receipt1',299,now())",[intro]),'duplicate invoice');
