@@ -125,8 +125,8 @@ const AppContent: React.FC = () => {
               <Route path="/" element={<>
                 {IS_TRAVELIQ_STAGING && <aside role="note" className="bg-slate-900 px-4 py-2 text-center text-sm text-white">
                   {STAGING_FORMS_AVAILABLE
-                    ? 'TravelIQ staging. Use test details only.'
-                    : 'TravelIQ staging. Lead and transcript delivery are disabled until a separate test sheet is connected.'}
+                    ? 'TravelIQ staging. Signed-in users can submit fictional test enquiries; email notification is tracked separately.'
+                    : 'TravelIQ staging. Enquiry and transcript delivery are disabled pending safe test setup.'}
                 </aside>}
                 <HomePage />
               </>} />

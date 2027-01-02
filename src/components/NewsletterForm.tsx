@@ -12,10 +12,10 @@ const NewsletterForm: React.FC = () => {
   const [message, setMessage] = useState('');
   const { addLead } = useLeads();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (email && name && agency && supplierType) {
-      addLead({ type: 'Newsletter', name, email, agency, supplierType });
+      if(!await addLead({ type: 'Newsletter', name, email, agency, supplierType })){setMessage('We could not confirm your request. Please sign in with your verified email in staging and try again.');return;}
       setMessage(`Thank you, ${name}! You’ve requested TravelIQ newsletter updates.`);
       setName('');
       setEmail('');
@@ -91,7 +91,7 @@ const NewsletterForm: React.FC = () => {
         </div>
       </form>
       <p className="mt-4 text-xs text-gray-300 text-center max-w-lg mx-auto">
-        By signing up, you agree to receive supplier updates and industry news from TravelIQ. You can unsubscribe at any time. We comply with GDPR regulations and your data will never be shared without consent.
+        By signing up, you agree to receive supplier updates and industry news from TravelIQ. You can unsubscribe at any time. See our privacy notice for how we use your details.
       </p>
       {message && <p className="mt-4 text-center text-cyan-400 font-semibold">{message}</p>}
     </div>

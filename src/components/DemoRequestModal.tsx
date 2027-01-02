@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { VERIFIED_STAGING_LEADS_ENABLED } from '../config';
 
 interface DemoRequestModalProps {
   planName: string;
@@ -39,6 +40,7 @@ const DemoRequestModal: React.FC<DemoRequestModalProps> = ({ planName, onClose, 
         </button>
         <h2 className="font-heading text-2xl font-bold text-white">Request a Demo</h2>
         <p className="text-gray-300 mt-2">Request a demo for the <span className="font-semibold text-cyan-400">{planName} Plan</span>. We'll get in touch shortly.</p>
+        {VERIFIED_STAGING_LEADS_ENABLED && <p className="text-xs text-amber-300 mt-3">Staging test only. <a className="underline" href="/supplier-portal/login">Sign in</a> with a verified test email and use the same email on this form. No real supplier or passenger data.</p>}
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
             <label htmlFor="demo-name" className="text-sm font-medium text-white">Full Name</label>
@@ -57,7 +59,7 @@ const DemoRequestModal: React.FC<DemoRequestModalProps> = ({ planName, onClose, 
           </p>
           {deliveryError && (
             <p role="alert" className="text-sm text-amber-300">
-              Delivery couldn’t be confirmed. You can email{' '}
+              Enquiry recording couldn’t be confirmed. You can email{' '}
               <a href="mailto:hey@traveliq.biz" className="underline">hey@traveliq.biz</a>.
             </p>
           )}

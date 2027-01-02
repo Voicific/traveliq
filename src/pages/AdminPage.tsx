@@ -1,3 +1,4 @@
+import { VERIFIED_STAGING_LEADS_ENABLED } from '../config';
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useSuppliers } from '../context/SupplierContext.tsx';
@@ -667,6 +668,15 @@ const AdminPage: React.FC = () => {
 
   // Lead filter
   const [leadFilter, setLeadFilter] = useState<string>('all');
+  const [notificationRunning,setNotificationRunning]=useState(false);
+  const processStagingNotification=async()=>{
+    setNotificationRunning(true);
+    try{
+      const {data,error}=await supabase.functions.invoke('lead-notify',{body:{}});
+      showNotification(error||!data?.ok?'error':'success',error||!data?.ok?'Notification worker unavailable or unconfigured. Enquiry remains recorded.':data.processed===0?'No due notifications.':data.state==='sent'?'Email accepted by provider; check inbox for receipt.':'Notification status updated: '+data.state);
+      await refreshLeads();
+    }finally{setNotificationRunning(false);}
+  };
 
   useEffect(() => {
     if (notification) {
@@ -989,6 +999,7 @@ const AdminPage: React.FC = () => {
                 <button onClick={() => refreshLeads()} disabled={isSyncing} className="text-sm bg-white/10 hover:bg-white/20 text-white font-medium px-3 py-1.5 rounded-lg disabled:opacity-50 flex items-center gap-1">
                   {isSyncing ? <LoadingSpinner className="h-4 w-4" /> : '↻'} Refresh
                 </button>
+                {VERIFIED_STAGING_LEADS_ENABLED && <button disabled={notificationRunning} onClick={processStagingNotification} className="text-sm bg-cyan-600 hover:bg-cyan-500 text-white font-medium px-3 py-1.5 rounded-lg disabled:opacity-50">{notificationRunning?'Processing…':'Process due test notification'}</button>}
                 {leads.length > 0 && <button onClick={downloadCSV} className="text-sm bg-white/10 hover:bg-white/20 text-white font-medium px-3 py-1.5 rounded-lg">↓ CSV</button>}
               </div>
             </div>
@@ -1022,10 +1033,11 @@ const AdminPage: React.FC = () => {
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Email</th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Agency</th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Message</th>
+                    {VERIFIED_STAGING_LEADS_ENABLED && <th className="px-4 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Email notification</th>}
                   </tr></thead>
                   <tbody className="divide-y divide-brand-light/10">
                     {filteredLeads.length === 0 ? (
-                      <tr><td colSpan={6} className="text-center py-10 text-gray-400">No leads yet.</td></tr>
+                      <tr><td colSpan={VERIFIED_STAGING_LEADS_ENABLED?7:6} className="text-center py-10 text-gray-400">No leads yet.</td></tr>
                     ) : filteredLeads.map((lead, i) => (
                       <tr key={i} className="hover:bg-white/5">
                         <td className="px-4 py-3 text-gray-400 text-xs whitespace-nowrap">{new Date(lead.timestamp).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' })}</td>
@@ -1038,6 +1050,7 @@ const AdminPage: React.FC = () => {
                         <td className="px-4 py-3 text-gray-300 text-sm">{lead.email}</td>
                         <td className="px-4 py-3 text-gray-400 text-sm whitespace-nowrap">{lead.agency || '—'}</td>
                         <td className="px-4 py-3 text-gray-400 text-sm max-w-xs truncate" title={lead.message}>{lead.message || '—'}</td>
+                        {VERIFIED_STAGING_LEADS_ENABLED && <td className="px-4 py-3 text-sm text-gray-300">{lead.notificationState==='sent'?'Accepted by email provider':(lead.notificationState??'Unknown').replace(/_/g,' ')}</td>}
                       </tr>
                     ))}
                   </tbody>

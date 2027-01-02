@@ -1,3 +1,4 @@
+import { VERIFIED_STAGING_LEADS_ENABLED } from '../config';
 import React, { useState, useEffect, useRef } from 'react';
 
 interface ContactModalProps {
@@ -155,7 +156,8 @@ const ContactModal: React.FC<ContactModalProps> = ({ isOpen, purpose, onClose, o
             <>
                 <h2 className="font-heading text-2xl font-bold text-white">{isDemoRequest ? 'Request a Supplier Demo' : 'Contact Us'}</h2>
                 <p className="text-gray-300 mt-2">{isDemoRequest ? 'Tell us what you would like to see. We’ll email you to arrange a 15-minute demo.' : 'Have a question or want to get in touch? Drop us a line.'}</p>
-                <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+                {VERIFIED_STAGING_LEADS_ENABLED && <p className="text-xs text-amber-300 mb-2">Staging test only. Sign in first and use your verified test email. No real supplier or passenger data.</p>}
+          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
                 <div>
                     <label htmlFor="contact-name" className="text-sm font-medium text-white">Full Name</label>
                     <input id="contact-name" type="text" value={name} onChange={e => setName(e.target.value)} required className={inputClass} placeholder="Your Name" disabled={status === 'sending'} />

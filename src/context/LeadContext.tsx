@@ -1,5 +1,6 @@
-import { GOOGLE_SCRIPT_URL } from '../config.ts';
-import React, { createContext, useState, useContext, ReactNode, useEffect, useCallback } from 'react';
+import { GOOGLE_SCRIPT_URL, VERIFIED_STAGING_LEADS_ENABLED } from '../config.ts';
+import React, { createContext, useState, useContext, ReactNode, useEffect, useCallback, useRef } from 'react';
+import { supabase } from '../lib/supabase.ts';
 import {
   postToSheet,
   type PendingLead,
@@ -21,6 +22,7 @@ export interface Lead {
   message?: string;
   wantsDemo?: boolean;
   timestamp: string;
+  notificationState?: string;
 }
 
 interface LeadContextType {
@@ -45,6 +47,9 @@ export const LeadProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [leads, setLeads] = useState<Lead[]>([]);
   const [pendingCount, setPendingCount] = useState<number>(getPendingCount);
   const [isSyncing, setIsSyncing] = useState(false);
+  // In-memory retry IDs only. No enquiry PII persisted in the browser.
+  const attemptIds = useRef(new Map<string,string>());
+  useEffect(()=>{const {data:{subscription}}=supabase.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){attemptIds.current.clear();setLeads([]);}});return ()=>subscription.unsubscribe();},[]);
 
   useEffect(() => {
     try {
@@ -61,6 +66,12 @@ export const LeadProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   // Admin only. The server checks the caller is a signed-in admin; for anyone
   // else it returns nothing and the list simply stays empty.
   const loadLeads = useCallback(async () => {
+    if (VERIFIED_STAGING_LEADS_ENABLED) {
+      const {data,error}=await supabase.from('verified_leads').select('received_at,lead_type,email,name,company,plan,message,supplier_type,lead_notification_outbox(state)').order('received_at',{ascending:false}).limit(200);
+      if(error||!data){setLeads([]);return;}
+      setLeads(data.map((r:any)=>({timestamp:r.received_at,type:r.lead_type,email:r.email,name:r.name,agency:r.company,plan:r.plan,message:r.message,supplierType:r.supplier_type,notificationState:Array.isArray(r.lead_notification_outbox)?r.lead_notification_outbox[0]?.state:r.lead_notification_outbox?.state})));
+      return;
+    }
     const remote = await getLeadsForAdmin();
     if (!remote) return;
     const sorted = [...(remote as Lead[])].sort(
@@ -70,6 +81,19 @@ export const LeadProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, []);
 
   const addLead = useCallback(async (data: Omit<Lead, 'timestamp'>) => {
+    if(VERIFIED_STAGING_LEADS_ENABLED){
+      const {data:{user}}=await supabase.auth.getUser();
+      if(!user?.email_confirmed_at || user.email?.toLowerCase()!==data.email.trim().toLowerCase() || !['Demo Request','Contact Inquiry','AI Lead Capture','Newsletter'].includes(data.type))return false;
+      const payload={p_type:data.type,p_email:data.email.trim(),p_name:(data.name||[data.firstName,data.lastName].filter(Boolean).join(' ')).trim(),p_company:(data.agency||'').trim(),p_plan:data.plan??null,p_message:data.message??null,p_supplier_type:data.supplierType??null,p_consent:true};
+      const key=JSON.stringify([user.id,payload]);
+      const id=attemptIds.current.get(key)??crypto.randomUUID();
+      if(attemptIds.current.size>=25&&!attemptIds.current.has(key))return false;
+      attemptIds.current.set(key,id);
+      for(let n=0;n<2;n++){
+        try{const {data:received,error}=await supabase.rpc('submit_verified_lead',{p_id:id,...payload});if(!error&&received===id){return true;}if(error&&error.code==='P0001')return false;}catch{/* Same ID on ambiguous retry. */}
+      }
+      return false;
+    }
     if (!GOOGLE_SCRIPT_URL) return false;
     const lead: PendingLead = { ...data, timestamp: new Date().toISOString(), submissionId: crypto.randomUUID() };
 
